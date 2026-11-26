@@ -100,6 +100,7 @@
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="withdrawals">Withdrawals <span class="badge bg-warning text-dark ms-1" id="tab-wd" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="customers">Customers &amp; leads</a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="reports">Reports</a></li>
+                                <li class="nav-item"><a class="nav-link" href="#" data-tab="training">Training</a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="announcements">Announcements <span class="badge bg-blue-lt ms-1" id="tab-ann" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="alerts">Alerts <span class="badge bg-red ms-1" id="tab-alerts" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="settings">Settings</a></li>
@@ -280,6 +281,15 @@
                             </div>
                         </div>
 
+                        <!-- Training -->
+                        <div data-pane="training" hidden>
+                            <div class="card-body border-bottom py-3 d-flex align-items-center gap-2 flex-wrap">
+                                <div class="text-secondary small">Short videos with a quick quiz. Agents see published modules in the Training Centre; drafts stay hidden.</div>
+                                <button class="btn btn-primary btn-sm ms-auto d-none" id="btn-tr-new">Add module</button>
+                            </div>
+                            <div class="list-group list-group-flush" id="tr-list"></div>
+                        </div>
+
                         <!-- Announcements -->
                         <div data-pane="announcements" hidden>
                             <div class="card-body border-bottom py-3 d-flex align-items-center gap-2 flex-wrap">
@@ -401,6 +411,45 @@
                 <div class="modal-footer">
                     <button class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">Back</button>
                     <button class="btn btn-primary" id="btn-prompt-ok"></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Training module -->
+    <div class="modal modal-blur fade" id="modal-training" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="tr-modal-title">Training module</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8"><label class="form-label required" for="tr-title">Title</label><input class="form-control" id="tr-title" maxlength="160"></div>
+                        <div class="col-6 col-md-2"><label class="form-label" for="tr-order">Order</label><input type="number" min="0" class="form-control" id="tr-order"></div>
+                        <div class="col-6 col-md-2"><label class="form-label" for="tr-pass">Pass mark %</label><input type="number" min="1" max="100" class="form-control" id="tr-pass"></div>
+                        <div class="col-12"><label class="form-label" for="tr-summary">Short description</label><input class="form-control" id="tr-summary" maxlength="500"></div>
+                        <div class="col-12">
+                            <label class="form-label">Video</label>
+                            <input class="form-control" id="tr-video-url" maxlength="500" placeholder="YouTube or Vimeo link (can be unlisted)">
+                            <div class="form-hint">Or upload a file (MP4, WebM or MOV, up to 200 MB). An uploaded video plays instead of the link.</div>
+                            <div class="d-flex gap-2 align-items-center mt-2 flex-wrap">
+                                <input type="file" class="form-control" id="tr-video-file" accept="video/mp4,video/webm,video/quicktime" style="max-width:340px">
+                                <span class="small text-secondary" id="tr-video-state"></span>
+                                <button type="button" class="btn btn-sm btn-ghost-danger d-none" id="tr-video-remove">Remove uploaded video</button>
+                            </div>
+                        </div>
+                        <div class="col-12"><label class="form-label" for="tr-notes">Notes under the video (optional)</label><textarea class="form-control" id="tr-notes" rows="4"></textarea></div>
+                        <div class="col-12">
+                            <div class="d-flex align-items-center mb-2"><label class="form-label mb-0">Quiz</label><button type="button" class="btn btn-sm ms-auto" id="tr-add-q">Add question</button></div>
+                            <div class="form-hint mb-2">One answer per line; tick the right one. Agents get their score and which questions they got right, never the answers.</div>
+                            <div id="tr-questions"></div>
+                        </div>
+                        <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" id="tr-published"><span class="form-check-label">Published (agents can see it; needs a video)</span></label></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-ghost-danger me-auto d-none" id="tr-delete">Delete module</button>
+                    <button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-primary" id="tr-save">Save</button>
                 </div>
             </div>
         </div>
