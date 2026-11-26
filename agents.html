@@ -19,6 +19,7 @@
     <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
     <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
     <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet" />
     <style>
         @import url("https://rsms.me/inter/inter.css");
         .progress-xs { height: 4px; }
@@ -99,6 +100,7 @@
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="withdrawals">Withdrawals <span class="badge bg-warning text-dark ms-1" id="tab-wd" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="customers">Customers &amp; leads</a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="reports">Reports</a></li>
+                                <li class="nav-item"><a class="nav-link" href="#" data-tab="announcements">Announcements <span class="badge bg-blue-lt ms-1" id="tab-ann" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="alerts">Alerts <span class="badge bg-red ms-1" id="tab-alerts" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="settings">Settings</a></li>
                             </ul>
@@ -278,6 +280,20 @@
                             </div>
                         </div>
 
+                        <!-- Announcements -->
+                        <div data-pane="announcements" hidden>
+                            <div class="card-body border-bottom py-3 d-flex align-items-center gap-2 flex-wrap">
+                                <div class="btn-group" id="ann-status">
+                                    <button class="btn btn-sm active" data-ann-status="">All</button>
+                                    <button class="btn btn-sm" data-ann-status="SCHEDULED">Scheduled</button>
+                                    <button class="btn btn-sm" data-ann-status="PUBLISHED">Sent</button>
+                                    <button class="btn btn-sm" data-ann-status="CANCELLED">Cancelled</button>
+                                </div>
+                                <button class="btn btn-primary btn-sm ms-auto d-none" id="btn-ann-new">New announcement</button>
+                            </div>
+                            <div class="list-group list-group-flush" id="ann-list"></div>
+                        </div>
+
                         <!-- Settings -->
                         <div data-pane="settings" hidden>
                             <form class="card-body" id="s-form" novalidate>
@@ -394,16 +410,23 @@
     <div class="modal modal-blur fade" id="modal-announce" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title">Send an announcement to agents</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-header"><h5 class="modal-title" id="an-modal-title">New announcement to agents</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
                     <label class="form-label required" for="an-title">Title</label>
                     <input class="form-control mb-3" id="an-title" maxlength="120">
                     <label class="form-label required" for="an-message">Message</label>
-                    <textarea class="form-control mb-3" id="an-message" rows="5" maxlength="2000"></textarea>
+                    <div class="mb-3"><textarea class="form-control" id="an-message" rows="6"></textarea>
+                    <div class="form-hint">Bold, lists, headings and clickable links are kept, in the portal and in the email.</div></div>
                     <label class="form-label" for="an-territory">Only agents in this territory (optional)</label>
                     <input class="form-control mb-3" id="an-territory" placeholder="e.g. Lekki">
                     <label class="form-check"><input class="form-check-input" type="checkbox" id="an-email" checked><span class="form-check-label">Also send it by email</span></label>
-                    <div class="form-hint">Active agents get it in the agent portal and as a push notification.</div>
+                    <label class="form-label mt-3">When</label>
+                    <div class="form-selectgroup">
+                        <label class="form-selectgroup-item"><input type="radio" name="an-when" value="now" class="form-selectgroup-input" checked><span class="form-selectgroup-label">Send now</span></label>
+                        <label class="form-selectgroup-item"><input type="radio" name="an-when" value="later" class="form-selectgroup-input"><span class="form-selectgroup-label">Schedule</span></label>
+                    </div>
+                    <input type="datetime-local" class="form-control mt-2 d-none" id="an-at">
+                    <div class="form-hint">Active agents get it in the agent portal (News) and as a push notification. You can schedule several in advance.</div>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">Cancel</button>
@@ -417,6 +440,8 @@
     <script src="assets/js/api-utils/rbac.js"></script>
     <script src="assets/js/api-utils/agents.js"></script>
     <script src="./assets/js/tabler.min.js"></script>
+    <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+    <script src="assets/js/rich-text-editor.js"></script>
     <script src="assets/js/agents-page.js"></script>
     <script src="assets/js/pwa.js" defer></script>
 </body>

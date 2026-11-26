@@ -41,6 +41,10 @@ const Agents = (function () {
         alerts: (params) => apiFetch(base + '/alerts' + qs(params)),
         readAlerts: (ids) => apiFetch(base + '/alerts/read', jsonBody('POST', ids && ids.length ? { ids } : {})),
         announce: (payload) => apiFetch(base + '/announcements', jsonBody('POST', payload)),
+        announcements: (params) => apiFetch(base + '/announcements' + qs(params)),
+        updateAnnouncement: (id, payload) => apiFetch(`${base}/announcements/${id}`, jsonBody('PATCH', payload)),
+        cancelAnnouncement: (id) => apiFetch(`${base}/announcements/${id}/cancel`, jsonBody('POST')),
+        sendAnnouncementNow: (id) => apiFetch(`${base}/announcements/${id}/send-now`, jsonBody('POST')),
 
         list: (params) => apiFetch(base + qs(params)),
         get: (id) => apiFetch(`${base}/${id}`),

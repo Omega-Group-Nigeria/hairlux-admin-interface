@@ -16,7 +16,7 @@
         withdrawals: 'agents:approve_withdrawals',
         settings: 'agents:manage_settings',
     };
-    var TABS = ['overview', 'agents', 'earnings', 'withdrawals', 'customers', 'reports', 'alerts', 'settings'];
+    var TABS = ['overview', 'agents', 'earnings', 'withdrawals', 'customers', 'reports', 'announcements', 'alerts', 'settings'];
     var AGENT = {
         PENDING: { label: 'Applied', cls: 'bg-yellow-lt' },
         APPROVED: { label: 'Approved, terms not accepted', cls: 'bg-azure-lt' },
@@ -826,7 +826,8 @@
         payload.termsText = $('s-termsText').value;
         payload.alertEmails = $('s-alertEmails').value.split(/[,;\s]+/).map(function (x) { return x.trim(); }).filter(Boolean);
         if (bad) { alertBox('Check the highlighted fields.', 'danger'); return; }
-        var termsChanged = (payload.termsText || '').trim() !== ((_settings && _settings.termsText) || '').trim();
+        var words = function (h) { return String(RichTextEditor.toText(h || '')).replace(/\s+/g, ' ').trim(); };
+        var termsChanged = words(payload.termsText) !== words(_settings && _settings.termsText);
         if (termsChanged && !confirm('You changed the agent terms. Every agent will have to accept them again. Save?')) return;
         var btn = $('btn-save-settings');
         btn.disabled = true;
@@ -864,20 +865,83 @@
         finally { btn.disabled = false; }
     }
 
+    // ------------------------------------------------------------- announcements
+
+    var _annEditId = null;
+    var _annStatus = '';
+    var ANN = {
+        SCHEDULED: { label: 'Scheduled', cls: 'bg-blue-lt' },
+        PUBLISHED: { label: 'Sent', cls: 'bg-green-lt' },
+        CANCELLED: { label: 'Cancelled', cls: 'bg-secondary-lt' },
+    };
+    function annWhen() { return document.querySelector('input[name="an-when"]:checked').value; }
+    function localInput(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+
+    function openAnnouncement(a) {
+        _annEditId = a ? a.id : null;
+        $('an-modal-title').textContent = a ? 'Change the scheduled announcement' : 'New announcement to agents';
+        $('an-title').value = a ? a.title : '';
+        $('an-message').value = a ? a.bodyHtml : '';
+        $('an-territory').value = a && a.territory ? a.territory : '';
+        $('an-email').checked = a ? a.sendEmail : true;
+        var later = !!a;
+        document.querySelector('input[name="an-when"][value="' + (later ? 'later' : 'now') + '"]').checked = true;
+        $('an-at').classList.toggle('d-none', !later);
+        var d = a ? new Date(a.publishAt) : new Date(Date.now() + 3600000);
+        if (!a) d.setMinutes(0, 0, 0);
+        $('an-at').value = localInput(d);
+        $('btn-announce-send').textContent = later ? 'Schedule' : 'Send now';
+        ['an-title', 'an-message'].forEach(function (id) { $(id).classList.remove('is-invalid'); });
+        bootstrap.Modal.getOrCreateInstance($('modal-announce')).show();
+    }
+
     async function sendAnnouncement() {
         var title = $('an-title').value.trim();
-        var message = $('an-message').value.trim();
+        var body = $('an-message').value;
+        var text = RichTextEditor.toText ? RichTextEditor.toText(body) : body.replace(/<[^>]*>/g, '');
         if (title.length < 3) { $('an-title').classList.add('is-invalid'); return; }
-        if (message.length < 3) { $('an-message').classList.add('is-invalid'); return; }
+        if (!String(text).trim()) { $('an-message').classList.add('is-invalid'); alert('Write the announcement.'); return; }
+        var payload = { title: title, body: body, territory: $('an-territory').value.trim() || undefined, email: $('an-email').checked };
+        if (annWhen() === 'later') {
+            var at = new Date($('an-at').value);
+            if (isNaN(at.getTime()) || at.getTime() < Date.now() + 60000) { alert('Choose a time at least a minute from now, or send it now.'); return; }
+            payload.publishAt = at.toISOString();
+        }
         var btn = $('btn-announce-send');
         btn.disabled = true;
         try {
-            var r = await Agents.announce({ title: title, message: message, territory: $('an-territory').value.trim() || undefined, email: $('an-email').checked });
+            var r = _annEditId ? await Agents.updateAnnouncement(_annEditId, payload) : await Agents.announce(payload);
             bootstrap.Modal.getInstance($('modal-announce')).hide();
-            $('an-title').value = ''; $('an-message').value = ''; $('an-territory').value = ''; $('an-email').checked = true;
-            alertBox('Announcement sent to ' + r.sent + ' agent' + (r.sent === 1 ? '' : 's') + (typeof r.emailed === 'number' ? ', ' + r.emailed + ' by email' : '') + '.');
+            alertBox(r.status === 'SCHEDULED'
+                ? 'Announcement scheduled for ' + fmtDateTime(r.publishAt) + '.'
+                : 'Announcement sent to ' + r.recipients + ' agent' + (r.recipients === 1 ? '' : 's') + (r.sendEmail ? ', ' + r.emailed + ' by email' : '') + '.');
+            if (_tab === 'announcements') loadAnnouncements(); else switchTab('announcements');
         } catch (e) { alert(e.message); }
         finally { btn.disabled = false; }
+    }
+
+    var _annRows = [];
+    async function loadAnnouncements() {
+        $('ann-list').innerHTML = '<div class="list-group-item text-center text-secondary py-4">Loading...</div>';
+        try {
+            var r = await Agents.announcements({ status: _annStatus || undefined, limit: 50 });
+            _annRows = r.data;
+            setCount('tab-ann', r.meta.scheduled || 0);
+            var canManage = RBAC.can(P.manage);
+            $('ann-list').innerHTML = r.data.length ? r.data.map(function (a) {
+                var st = ANN[a.status] || { label: a.status, cls: '' };
+                var meta = a.status === 'PUBLISHED'
+                    ? 'Sent ' + fmtDateTime(a.publishedAt) + ' to ' + a.recipients + ' agent' + (a.recipients === 1 ? '' : 's') + (a.sendEmail ? ' (' + a.emailed + ' by email)' : '')
+                    : a.status === 'SCHEDULED' ? 'Goes out ' + fmtDateTime(a.publishAt) : 'Cancelled ' + fmtDateTime(a.cancelledAt);
+                var actions = a.status === 'SCHEDULED' && canManage
+                    ? '<div class="btn-list mt-2"><button class="btn btn-sm" data-ann-edit="' + esc(a.id) + '">Edit</button><button class="btn btn-sm btn-outline-primary" data-ann-now="' + esc(a.id) + '">Send now</button><button class="btn btn-sm btn-outline-danger" data-ann-cancel="' + esc(a.id) + '">Cancel</button></div>'
+                    : '';
+                return '<div class="list-group-item"><div class="d-flex justify-content-between gap-2"><div style="min-width:0"><div class="fw-semibold">' + esc(a.title) + '</div>' +
+                    '<div class="small text-secondary">' + esc(meta) + (a.territory ? ' · ' + esc(a.territory) + ' only' : ' · all agents') + (a.createdBy ? ' · by ' + esc(a.createdBy) : '') + '</div></div>' +
+                    '<span class="badge ' + st.cls + ' align-self-start">' + esc(st.label) + '</span></div>' +
+                    '<details class="mt-1"><summary class="small text-secondary" style="cursor:pointer">Show message</summary><div class="mt-2 small">' + a.bodyHtml + '</div></details>' + actions + '</div>';
+            }).join('') : '<div class="list-group-item text-center text-secondary py-5">No announcements here yet.</div>';
+        } catch (e) { $('ann-list').innerHTML = '<div class="list-group-item text-danger">' + esc(e.message) + '</div>'; }
     }
 
     // ------------------------------------------------------------- wiring
@@ -897,6 +961,7 @@
         else if (_tab === 'withdrawals') loadWithdrawals();
         else if (_tab === 'customers') loadCustomers();
         else if (_tab === 'alerts') loadAlerts();
+        else if (_tab === 'announcements') loadAnnouncements();
         else if (_tab === 'settings') loadSettings();
     }
 
@@ -941,8 +1006,39 @@
         $('btn-xlsx').addEventListener('click', downloadExcel);
         $('btn-pdf').addEventListener('click', downloadPdf);
         $('btn-prompt-ok').addEventListener('click', promptOk);
-        $('btn-announce').addEventListener('click', function () { bootstrap.Modal.getOrCreateInstance($('modal-announce')).show(); });
+        RichTextEditor.attach('an-message', { placeholder: 'Write the announcement...' });
+        RichTextEditor.attach('s-termsText', { placeholder: 'The terms agents read and accept before they start' });
+        $('btn-announce').addEventListener('click', function () { openAnnouncement(null); });
+        $('btn-ann-new').classList.toggle('d-none', !RBAC.can(P.manage));
+        $('btn-ann-new').addEventListener('click', function () { openAnnouncement(null); });
         $('btn-announce-send').addEventListener('click', sendAnnouncement);
+        document.querySelectorAll('input[name="an-when"]').forEach(function (r) {
+            r.addEventListener('change', function () {
+                var later = annWhen() === 'later';
+                $('an-at').classList.toggle('d-none', !later);
+                $('btn-announce-send').textContent = later ? 'Schedule' : 'Send now';
+            });
+        });
+        document.querySelectorAll('#ann-status [data-ann-status]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                document.querySelectorAll('#ann-status [data-ann-status]').forEach(function (x) { x.classList.toggle('active', x === b); });
+                _annStatus = b.dataset.annStatus;
+                loadAnnouncements();
+            });
+        });
+        $('ann-list').addEventListener('click', async function (e) {
+            var ed = e.target.closest('[data-ann-edit]');
+            if (ed) { openAnnouncement(_annRows.find(function (a) { return a.id === ed.dataset.annEdit; })); return; }
+            var now = e.target.closest('[data-ann-now]');
+            var cancel = e.target.closest('[data-ann-cancel]');
+            if (!now && !cancel) return;
+            if (!confirm(now ? 'Send this announcement now?' : 'Cancel this scheduled announcement?')) return;
+            try {
+                if (now) { var r = await Agents.sendAnnouncementNow(now.dataset.annNow); alertBox('Sent to ' + r.recipients + ' agent' + (r.recipients === 1 ? '' : 's') + '.'); }
+                else { await Agents.cancelAnnouncement(cancel.dataset.annCancel); alertBox('Announcement cancelled.'); }
+                loadAnnouncements();
+            } catch (err) { alert(err.message); }
+        });
         $('btn-assign').addEventListener('click', assignCustomer);
         $('s-form').addEventListener('submit', saveSettings);
         $('btn-add-level').addEventListener('click', function () { $('s-levels').insertAdjacentHTML('beforeend', levelRow(null)); });
