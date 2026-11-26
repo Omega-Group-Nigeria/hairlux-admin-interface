@@ -193,6 +193,16 @@
     }
 
     document.addEventListener('click', function (e) {
+        var idc = e.target.closest('[data-agent-idcard]');
+        if (idc) {
+            e.preventDefault();
+            var win = window.open('', '_blank');
+            Agents.idCard(idc.dataset.agentIdcard).then(function (blob) {
+                var url = URL.createObjectURL(blob);
+                if (win) win.location = url; else location.href = url;
+            }).catch(function (err) { if (win) win.close(); alert(err.message); });
+            return;
+        }
         var t = e.target.closest('[data-agent-change-approve],[data-agent-change-reject]');
         if (t) { e.preventDefault(); decideChange(t); return; }
         var o = e.target.closest('#ov-changes [data-open-agent]');
@@ -329,7 +339,8 @@
         }
         var cc = a.customers || {};
         html += '<div class="mb-3 small">Customers credited: <strong>' + num((cc.REGISTERED || 0) + (cc.QUALIFIED || 0)) + '</strong> (' + num(cc.QUALIFIED || 0) + ' with a counted paid booking' + (cc.DISQUALIFIED ? ', ' + num(cc.DISQUALIFIED) + ' ruled out' : '') + '). ' +
-            '<a href="#" data-agent-customers="' + esc(a.id) + '">See customers</a> · <a href="#" data-agent-withdrawals="' + esc(a.id) + '">See withdrawals</a></div>';
+            '<a href="#" data-agent-customers="' + esc(a.id) + '">See customers</a> · <a href="#" data-agent-withdrawals="' + esc(a.id) + '">See withdrawals</a>' +
+            (['APPROVED', 'ACTIVE', 'SUSPENDED'].indexOf(a.status) >= 0 ? ' · <a href="#" data-agent-idcard="' + esc(a.id) + '">ID card</a>' : '') + '</div>';
         if (RBAC.can(P.earnings) && ['APPROVED', 'ACTIVE', 'SUSPENDED'].indexOf(a.status) >= 0) {
             html += '<div class="card card-sm mb-3"><div class="card-body"><div class="subheader mb-2">Add an incentive or adjustment</div><div class="row g-2">' +
                 '<div class="col-sm-3"><select class="form-select" id="cr-type"><option value="INCENTIVE">Incentive</option><option value="ADJUSTMENT">Adjustment (+/-)</option></select></div>' +

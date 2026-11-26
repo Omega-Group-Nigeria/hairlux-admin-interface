@@ -48,6 +48,12 @@ const Agents = (function () {
 
         list: (params) => apiFetch(base + qs(params)),
         get: (id) => apiFetch(`${base}/${id}`),
+        /** The agent's ID card PDF (a Blob). */
+        idCard: async (id) => {
+            const res = await Auth.fetch(`${base}/${id}/id-card.pdf`);
+            if (!res || !res.ok) throw new Error('Could not load the ID card.');
+            return res.blob();
+        },
         // New bank accounts, addresses and photos agents asked for after approval.
         changeRequests: (params) => apiFetch(base + '/change-requests' + qs(params)),
         approveChange: (id, note) => apiFetch(`${base}/change-requests/${id}/approve`, jsonBody('POST', { note: note || undefined })),
