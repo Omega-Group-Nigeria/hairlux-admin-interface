@@ -464,6 +464,7 @@
                 return '<tr><td>' + agentCell(w.agent) + '</td><td class="text-end fw-semibold">' + ngn(w.amount) + '</td><td class="text-end text-secondary">' + ngn(w.fee) + '</td><td class="text-end">' + ngn(w.netAmount) + '</td>' +
                     '<td class="small">' + esc(w.bankName || '') + ' ' + esc(w.accountNumber) + '<div class="text-secondary">' + esc(w.accountName) + '</div></td>' +
                     '<td>' + badge(WD, w.status) + '<div class="small text-secondary">' + (w.method === 'MANUAL' ? 'Manual' : 'Paystack') + '</div>' +
+                    ((w.status === 'PENDING' || w.status === 'APPROVED') && w.payableAt ? '<div class="small ' + (new Date(w.payableAt) > new Date() ? 'text-warning' : 'text-success') + '">Pay from ' + fmtDateTime(w.payableAt) + '</div>' : '') +
                     (w.failureReason ? '<div class="small text-danger">' + esc(w.failureReason) + '</div>' : '') + (w.rejectedReason ? '<div class="small text-secondary">' + esc(w.rejectedReason) + '</div>' : '') +
                     (w.manualReference ? '<div class="small text-secondary">Ref ' + esc(w.manualReference) + '</div>' : '') + '</td>' +
                     '<td class="small text-secondary">' + fmtDateTime(w.paidAt || w.failedAt || w.approvedAt || w.createdAt) + '<div>' + esc(w.reference) + '</div></td>' +
@@ -769,8 +770,8 @@
     // ------------------------------------------------------------- settings
 
     var NUM_FIELDS = ['targetEngagements', 'targetLeads', 'targetRegistrations', 'targetPaidBookings', 'targetMonthlyPaidBookings', 'qualifyRegistrations', 'qualifyPaidBookings',
-        'dailyEarningAmount', 'earningHoldHours', 'extraBookingReward', 'qualifyWithinDays', 'leadMatchDays', 'minWithdrawal', 'withdrawalFee', 'withdrawalIntervalDays'];
-    var BOOL_FIELDS = ['acceptingApplications', 'earningsNeedApproval', 'dailyEarningsAfterMonthlyTarget', 'autoApproveWithdrawals'];
+        'dailyEarningAmount', 'earningHoldHours', 'extraBookingReward', 'qualifyWithinDays', 'leadMatchDays', 'minWithdrawal', 'withdrawalFee', 'withdrawalIntervalDays', 'payoutDelayHours'];
+    var BOOL_FIELDS = ['acceptingApplications', 'earningsNeedApproval', 'dailyEarningsAfterMonthlyTarget'];
     var SELECT_FIELDS = ['bookingRule', 'payoutMethod'];
 
     function levelRow(l) {
@@ -784,13 +785,15 @@
         NUM_FIELDS.forEach(function (k) { $('s-' + k).value = s[k]; });
         BOOL_FIELDS.forEach(function (k) { $('s-' + k).checked = !!s[k]; });
         SELECT_FIELDS.forEach(function (k) { $('s-' + k).value = s[k]; });
+        $('s-autoApproveWithdrawals').value = s.autoApproveWithdrawals ? 'true' : 'false';
+        $('s-bonusEmailHour').value = s.bonusEmailHour === null || s.bonusEmailHour === undefined ? '' : String(s.bonusEmailHour);
         $('s-termsText').value = s.termsText || '';
         $('s-terms-hint').textContent = 'Version ' + s.termsVersion + '. Changing the terms makes every agent accept them again.';
         $('s-alertEmails').value = (s.alertEmails || []).join(', ');
         $('s-levels').innerHTML = (s.bonusLevels || []).map(levelRow).join('');
-        $('e-note').textContent = 'Each finished day is checked against the qualifying condition: ' + s.qualifyRegistrations + ' verified sign-ups and ' + s.qualifyPaidBookings +
-            ' paid bookings. Qualifying days earn ' + ngn(s.dailyEarningAmount) + ', withdrawable ' + s.earningHoldHours + ' hours after the day ends' +
-            (s.earningsNeedApproval ? ', once approved here.' : '. Approval is switched off in Settings, so they are paid automatically.');
+        $('e-note').textContent = 'Each day agents see a ' + ngn(s.dailyEarningAmount) + ' bonus, locked until they reach ' + s.qualifyRegistrations + ' verified sign-ups and ' + s.qualifyPaidBookings +
+            ' paid bookings that day; it unlocks at once and expires at midnight if not reached' +
+            (s.earningsNeedApproval ? '. Unlocked bonuses wait here for approval before agents can withdraw them.' : '. Approval is switched off in Settings, so unlocked bonuses can be withdrawn straight away.');
     }
 
     async function loadSettings() {
@@ -810,6 +813,8 @@
         });
         BOOL_FIELDS.forEach(function (k) { payload[k] = $('s-' + k).checked; });
         SELECT_FIELDS.forEach(function (k) { payload[k] = $('s-' + k).value; });
+        payload.autoApproveWithdrawals = $('s-autoApproveWithdrawals').value === 'true';
+        payload.bonusEmailHour = $('s-bonusEmailHour').value === '' ? null : Number($('s-bonusEmailHour').value);
         if (payload.dailyEarningAmount > 10000) { $('s-dailyEarningAmount').classList.add('is-invalid'); bad = true; }
         payload.bonusLevels = [];
         document.querySelectorAll('#s-levels tr').forEach(function (tr) {
