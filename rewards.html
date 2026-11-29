@@ -552,9 +552,9 @@
                                                 <a href="#" id="bs-use-standard">Use the standard message</a></div>
                                         </div>
                                         <div class="col-lg-4">
-                                            <label class="form-label">Fields</label>
-                                            <div class="form-text mb-2">Click to add at the cursor. They also work in the subject.</div>
-                                            <div class="d-flex flex-wrap gap-1" id="bs-fields"></div>
+                                            <label class="form-label">Insert a field</label>
+                                            <div class="form-text mb-2">Adds it where your cursor is, in the subject or the message. Each is replaced with the customer's own details.</div>
+                                            <div id="bs-fields"></div>
                                         </div>
                                     </div>
                                 </div>
@@ -732,6 +732,7 @@
     <script src="assets/js/tabler.min.js"></script>
     <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
     <script src="assets/js/rich-text-editor.js"></script>
+    <script src="assets/js/field-buttons.js"></script>
 
     <!-- ===== TIER MODAL ===== -->
     <div class="modal modal-blur fade" id="modal-tier" tabindex="-1" role="dialog">
@@ -919,6 +920,8 @@
         var tiersData = [];
         var loadedSections = { dashboard: false, tiers: false, settings: false, lookup: false };
         var branchesCache = null, servicesCache = null, productsCache = null;
+        // Birthday coupon editor: page level, because loadBirthdayCard (outside the start-up code) uses them too.
+        var bsQuill = null, bsDefaultBody = "", bsFieldButtons = null;
         var typeaheadTimer = null;
         var selectedLookupUserId = null;
         var selectedLookupLabel = "";
@@ -1079,7 +1082,16 @@
 
 
             // ── Birthday coupon ──────────────────────────────────────────────
-            var bsQuill = null, bsDefaultBody = "";
+            // The same fields the API offers (it can send a newer list; see loadSettingsTab).
+            var BS_FIELDS = [
+                { key: "firstName", label: "First name" },
+                { key: "code", label: "Coupon code" },
+                { key: "percentage", label: "Discount %" },
+                { key: "expiryDate", label: "Last day to use it" },
+                { key: "worksOn", label: "Where it works" },
+            ];
+            if (window.RichTextEditor) bsQuill = RichTextEditor.attach("bs-body", { minHeight: 220 });
+            if (window.FieldButtons) bsFieldButtons = FieldButtons.attach("bs-fields", BS_FIELDS, ["bs-body", "bs-subject"]);
             function bsAlert(type, text) {
                 var el = document.getElementById("birthday-settings-alert");
                 el.className = type ? "alert alert-" + type : "alert d-none";
@@ -1530,47 +1542,32 @@
                 setSelectedValues("rs-eligible-services", settings.eligibleServiceIds);
                 setSelectedValues("rs-eligible-products", settings.eligibleProductIds);
 
-                var birthday = await Rewards.getBirthdaySettings();
-                var help = await Rewards.getBirthdayEmailHelp().catch(function () { return { fields: [], defaultBody: "" }; });
-                bsDefaultBody = help.defaultBody || "";
-                document.getElementById("bs-enabled").checked = birthday.isEnabled !== false;
-                document.getElementById("bs-percentage").value = Number(birthday.discountPercentage);
-                document.getElementById("bs-validity-days").value = birthday.validityDays;
-                document.querySelectorAll(".bs-scope").forEach(function (c) { c.checked = (birthday.couponScopes || []).indexOf(c.value) >= 0; });
-                document.getElementById("bs-subject").value = birthday.emailSubject || "";
-                if (!bsQuill && window.RichTextEditor) bsQuill = RichTextEditor.attach("bs-body", { minHeight: 220 });
-                document.getElementById("bs-body").value = birthday.emailBody || bsDefaultBody;
-                var fieldsEl = document.getElementById("bs-fields");
-                fieldsEl.innerHTML = "";
-                (help.fields || []).forEach(function (f) {
-                    var b = document.createElement("button");
-                    b.type = "button";
-                    b.className = "btn btn-sm btn-outline-secondary";
-                    b.textContent = f.label;
-                    b.title = "{{" + f.key + "}}";
-                    b.addEventListener("click", function () {
-                        var text = "{{" + f.key + "}}";
-                        var subject = document.getElementById("bs-subject");
-                        if (document.activeElement === subject) {
-                            var at = subject.selectionStart || subject.value.length;
-                            subject.value = subject.value.slice(0, at) + text + subject.value.slice(subject.selectionEnd || at);
-                            return;
-                        }
-                        if (!bsQuill) return;
-                        var range = bsQuill.getSelection(true);
-                        var i = range ? range.index : bsQuill.getLength() - 1;
-                        bsQuill.insertText(i, text, "user");
-                        bsQuill.setSelection(i + text.length, 0, "user");
-                    });
-                    // Keep the subject's cursor when a field button is pressed.
-                    b.addEventListener("mousedown", function (e) { if (document.activeElement === document.getElementById("bs-subject")) e.preventDefault(); });
-                    fieldsEl.appendChild(b);
-                });
-
                 loadedSections.settings = true;
             } catch (err) {
                 document.getElementById("reward-settings-alert").className = "alert alert-danger";
                 document.getElementById("reward-settings-alert").textContent = err.message || "Failed to load Rewards Settings.";
+            }
+            // The birthday card loads on its own: a problem above does not stop it.
+            loadBirthdayCard();
+        }
+
+        /** The Birthday Coupon card. The editor and field buttons are already set up. */
+        async function loadBirthdayCard() {
+            try {
+                var birthday = await Rewards.getBirthdaySettings();
+                var help = await Rewards.getBirthdayEmailHelp().catch(function () { return null; });
+                if (help && help.fields && help.fields.length && bsFieldButtons) bsFieldButtons.setFields(help.fields);
+                bsDefaultBody = (help && help.defaultBody) || bsDefaultBody;
+                document.getElementById("bs-enabled").checked = birthday.isEnabled !== false;
+                document.getElementById("bs-percentage").value = birthday.discountPercentage != null ? Number(birthday.discountPercentage) : 15;
+                document.getElementById("bs-validity-days").value = birthday.validityDays || 30;
+                document.querySelectorAll(".bs-scope").forEach(function (c) { c.checked = (birthday.couponScopes || ["SERVICES", "SHOP"]).indexOf(c.value) >= 0; });
+                document.getElementById("bs-subject").value = birthday.emailSubject || "Happy birthday from Hairlux!";
+                document.getElementById("bs-body").value = birthday.emailBody || bsDefaultBody;
+            } catch (err) {
+                var el = document.getElementById("birthday-settings-alert");
+                el.className = "alert alert-danger";
+                el.textContent = err.message || "Failed to load the birthday coupon settings.";
             }
         }
 
