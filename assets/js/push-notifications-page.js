@@ -44,6 +44,41 @@
 
     // ── Compose ─────────────────────────────────────────────────────────
 
+    // Cover image: uploaded as soon as it is chosen; the address goes with the notification.
+    var _imageUrl = null;
+    var _imageBusy = false;
+
+    function setImage(url) {
+        _imageUrl = url || null;
+        $('pv-image').classList.toggle('d-none', !_imageUrl);
+        if (_imageUrl) $('pv-image').src = _imageUrl; else $('pv-image').removeAttribute('src');
+        $('btn-image-remove').classList.toggle('d-none', !_imageUrl);
+        $('btn-image').textContent = _imageUrl ? 'Change image' : 'Choose image';
+        $('image-status').textContent = _imageUrl ? 'Image added.' : '';
+    }
+
+    async function uploadImage(file) {
+        if (!/^image\/(jpeg|png|webp)$/.test(file.type)) { $('image-status').textContent = 'Choose a JPG, PNG or WebP image.'; return; }
+        if (file.size > 5 * 1024 * 1024) { $('image-status').textContent = 'That image is over 5 MB. Choose a smaller one.'; return; }
+        _imageBusy = true;
+        $('btn-image').disabled = true;
+        $('image-status').textContent = 'Uploading...';
+        try {
+            var fd = new FormData();
+            fd.append('image', file);
+            var base = (window.API_BASE || '').replace(/\/$/, '');
+            var res = await fetch(base + '/admin/push-campaigns/image', { method: 'POST', headers: { Authorization: 'Bearer ' + Auth.getToken() }, body: fd });
+            var raw = await res.json().catch(function () { return {}; });
+            if (!res.ok) throw new Error((Array.isArray(raw.message) ? raw.message.join(' ') : raw.message) || 'The image could not be uploaded.');
+            setImage((raw.data || raw).imageUrl);
+        } catch (e) {
+            $('image-status').textContent = e.message;
+        } finally {
+            _imageBusy = false;
+            $('btn-image').disabled = false;
+        }
+    }
+
     function updatePreview() {
         var t = $('f-title').value, b = $('f-body').value;
         $('pv-title').textContent = t || 'Title';
@@ -90,7 +125,9 @@
             title: $('f-title').value.trim(),
             body: $('f-body').value.trim(),
             link: $('f-link').value.trim() || undefined,
+            imageUrl: _imageUrl || undefined,
         };
+        if (_imageBusy) throw new Error('Wait for the image to finish uploading.');
         if (!payload.title) throw new Error('Give the notification a title.');
         if (!payload.body) throw new Error('Write the message.');
         if (payload.link && !/^(https:\/\/\S+|[a-z][a-z0-9+.-]*:\/\/\S+|\/\S*)$/i.test(payload.link)) {
@@ -120,6 +157,7 @@
             ? ', about ' + plural(_size.people, 'person').replace('persons', 'people') : '';
         $('confirm-title').textContent = _pending.scheduledFor ? 'Schedule this notification?' : 'Send this notification now?';
         $('confirm-text').innerHTML = '<p class="mb-1"><strong>' + esc(_pending.title) + '</strong></p><p class="text-secondary">' + esc(_pending.body) + '</p>' +
+            (_pending.imageUrl ? '<img src="' + esc(_pending.imageUrl) + '" alt="Cover image" class="rounded mb-2" style="width:100%;aspect-ratio:2/1;object-fit:cover">' : '') +
             '<p class="mb-0">To ' + esc(who) + esc(reach) + (_pending.scheduledFor ? ', on <strong>' + esc(fmt(_pending.scheduledFor)) + '</strong>' : ', <strong>now</strong>') + '.' +
             (_pending.scheduledFor ? '' : ' This cannot be undone.') + '</p>';
         $('btn-confirm').textContent = _pending.scheduledFor ? 'Schedule' : 'Send';
@@ -130,6 +168,7 @@
     async function sendPending() {
         var r = await PushCampaigns.create(_pending);
         ['f-title', 'f-body', 'f-link'].forEach(function (id) { $(id).value = ''; });
+        setImage(null);
         updatePreview();
         showAlert(r.status === 'SCHEDULED' ? 'Scheduled for ' + fmt(r.scheduledFor) + '.' : 'Sending now. The results appear below in a moment.', 'success');
     }
@@ -190,7 +229,8 @@
                 return '<div class="list-group-item">' +
                     '<div class="d-flex justify-content-between gap-2"><div style="min-width:0"><div class="fw-semibold">' + esc(c.title) + '</div>' +
                     '<div class="text-secondary small">' + esc(c.body) + '</div>' +
-                    (c.link ? '<div class="small text-truncate">Link: ' + esc(c.link) + '</div>' : '') + '</div>' +
+                    (c.link ? '<div class="small text-truncate">Link: ' + esc(c.link) + '</div>' : '') +
+                    (c.imageUrl ? '<img src="' + esc(c.imageUrl) + '" alt="Cover image" class="rounded mt-2" style="width:160px;aspect-ratio:2/1;object-fit:cover">' : '') + '</div>' +
                     '<span class="badge ' + st.cls + ' align-self-start">' + esc(st.label) + '</span></div>' +
                     '<div class="small mt-1">' + esc(AUDIENCE[c.audience] || c.audience) + ', ' + esc(PLATFORM[c.platform] || c.platform) + ' · ' + results(c) + '</div>' + breakdownTable(c) +
                     '<div class="small text-secondary mt-1">' + (c.status === 'SCHEDULED' ? 'Scheduled' : 'Created') + ' by ' + esc(c.createdBy || 'an admin') + ' · ' + esc(fmt(c.createdAt)) +
@@ -225,6 +265,13 @@
             $('compose-col').classList.remove('d-none');
             $('list-col').classList.replace('col-12', 'col-lg-7');
             ['f-title', 'f-body'].forEach(function (id) { $(id).addEventListener('input', updatePreview); });
+            $('btn-image').addEventListener('click', function () { $('f-image').click(); });
+            $('f-image').addEventListener('change', function () {
+                var file = this.files && this.files[0];
+                this.value = '';
+                if (file) uploadImage(file);
+            });
+            $('btn-image-remove').addEventListener('click', function () { setImage(null); });
             ['f-audience', 'f-platform'].forEach(function (id) { $(id).addEventListener('change', loadSize); });
             document.querySelectorAll('input[name="f-when"]').forEach(function (r) { r.addEventListener('change', updateWhen); });
             $('btn-send').addEventListener('click', askToSend);
