@@ -400,112 +400,99 @@
                     <!-- ========== SETTINGS SECTION ========== -->
                     <div id="section-settings" class="d-none">
 
-                        <div class="card mb-4">
+                        <div class="alert alert-info mb-4" role="note"><div>
+                            <div class="fw-semibold mb-1">How rewards work</div>
+                            <ul class="mb-0 ps-3">
+                                <li><strong>Bookings earn cashback</strong>: money the customer can move to their Hairlux wallet.</li>
+                                <li><strong>Shop purchases earn points</strong>: the customer turns them into wallet money.</li>
+                                <li>Customers in a tier earn at their tier's rate instead of the defaults below (see the Tiers tab). Only customers with an account earn.</li>
+                            </ul>
+                        </div></div>
+
+                        <form id="form-reward-settings" class="card mb-4">
                             <div class="card-header">
-                                <h3 class="card-title">Reward Earning &amp; Redemption Settings</h3>
+                                <h3 class="card-title">Reward settings</h3>
                             </div>
-                            <form id="form-reward-settings">
-                                <div class="card-body">
-                                    <div id="reward-settings-alert" class="alert d-none mb-3" role="alert"></div>
-                                    <p class="text-secondary small mb-3">Rewards are earned once, when a purchase is completed. <strong>Bookings earn cashback</strong> (Front Desk bookings and bookings made on the website/app, walk-in or home service). <strong>Shop purchases earn points</strong> (online shop orders once delivered, and Front Desk product sales). Academy orders earn both. Only customers with a registered account earn.</p>
+                            <div class="card-body">
+                                <div id="reward-settings-alert" class="alert d-none mb-3" role="alert"></div>
 
+                                <h4 class="mb-1">Cashback <span class="text-secondary fw-normal small">earned on bookings</span></h4>
+                                <div class="text-secondary small mb-3" id="rs-cashback-example"></div>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-cashback-percentage">Cashback (% of the booking)<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="The share of what the customer paid for a completed booking that comes back to them as cashback. Example: 5 means a ₦10,000 booking earns ₦500. Customers in a tier get the tier's % instead.">?</span></label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="rs-cashback-percentage">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-max-cashback">Most cashback per booking (₦)<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="The most cashback one booking can earn, however big it is. Leave blank for no limit.">?</span></label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="rs-max-cashback" placeholder="No limit">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-wallet-move-limit">Most cashback moved to the wallet at once (₦)<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Customers move their cashback into their Hairlux wallet to spend it. This is the most they can move in one go. Leave blank for no limit.">?</span></label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="rs-wallet-move-limit" placeholder="No limit">
+                                    </div>
+                                </div>
+
+                                <h4 class="mb-1">Points <span class="text-secondary fw-normal small">earned in the shop</span></h4>
+                                <div class="text-secondary small mb-3" id="rs-points-example"></div>
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-points-per-100">Points for every ₦100 spent<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="How many points a shop purchase earns for each ₦100 the customer paid for the items (delivery does not count). Example: 1 means a ₦10,000 order earns 100 points. Customers in a tier earn more if their tier has a points multiplier.">?</span></label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="rs-points-per-100">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-point-redemption-value">Value of 1 point (₦)<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="What one point is worth when the customer turns points into wallet money. Example: 0.5 means 100 points become ₦50.">?</span></label>
+                                        <input type="number" step="0.0001" min="0" class="form-control" id="rs-point-redemption-value">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-promotional-bonus-points">Bonus points per shop purchase<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Extra points added to every shop purchase that earns points, on top of the points above. Use it for a promotion; set it back to 0 when the promotion ends.">?</span></label>
+                                        <input type="number" step="1" min="0" class="form-control" id="rs-promotional-bonus-points">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-min-points-redemption">Fewest points to turn into money<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Customers need at least this many points before they can turn them into wallet money. 0 means any amount.">?</span></label>
+                                        <input type="number" step="1" min="0" class="form-control" id="rs-min-points-redemption">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-max-points-per-transaction">Most points turned into money at once<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="The most points a customer can turn into wallet money in one go. Leave blank for no limit.">?</span></label>
+                                        <input type="number" step="1" min="1" class="form-control" id="rs-max-points-per-transaction" placeholder="No limit">
+                                    </div>
+                                </div>
+
+                                <h4 class="mb-3">For all rewards</h4>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-min-qualifying">Smallest purchase that earns (₦)<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Bookings and shop purchases below this amount earn no cashback or points. 0 means every purchase earns.">?</span></label>
+                                        <input type="number" step="0.01" min="0" class="form-control" id="rs-min-qualifying">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="rs-reward-expiry-days">Rewards expire after (days)<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Cashback and points not used within this many days of being earned expire. Leave blank so they never expire.">?</span></label>
+                                        <input type="number" step="1" min="1" class="form-control" id="rs-reward-expiry-days" placeholder="Never">
+                                    </div>
+                                </div>
+
+                                <details class="mt-4" id="rs-limits">
+                                    <summary class="fw-semibold" style="cursor:pointer">Only reward some branches, services or products <span class="text-secondary fw-normal">(optional)</span></summary>
+                                    <div class="text-secondary small mt-2 mb-3">Leave these empty so every branch, service and product earns. Choose some to limit rewards to them.</div>
                                     <div class="row g-3">
                                         <div class="col-md-4">
-                                            <label class="form-label">Default Cashback % <span
-                                                    class="text-secondary fw-normal">(no tier yet)</span></label>
-                                            <input type="number" step="0.01" min="0" class="form-control"
-                                                id="rs-cashback-percentage">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Default Points per ₦ <span
-                                                    class="text-secondary fw-normal">(no tier yet)</span></label>
-                                            <input type="number" step="0.0001" min="0" class="form-control"
-                                                id="rs-points-per-naira">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Min Qualifying Transaction</label>
-                                            <input type="number" step="0.01" min="0" class="form-control"
-                                                id="rs-min-qualifying">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Max Cashback per Transaction</label>
-                                            <input type="number" step="0.01" min="0" class="form-control"
-                                                id="rs-max-cashback" placeholder="No cap">
-                                            <div class="form-text">Blank = no cap.</div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Redemption Limit (per transaction)</label>
-                                            <input type="number" step="0.01" min="0" class="form-control"
-                                                id="rs-redemption-limit" placeholder="No cap">
-                                            <div class="form-text">Blank = no cap.</div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Transfer Limit (per transfer)</label>
-                                            <input type="number" step="0.01" min="0" class="form-control"
-                                                id="rs-transfer-limit" placeholder="No cap">
-                                            <div class="form-text">Blank = no cap.</div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Reward Expiry (days)</label>
-                                            <input type="number" step="1" min="1" class="form-control"
-                                                id="rs-reward-expiry-days" placeholder="Never expires">
-                                            <div class="form-text">Blank = never expires.</div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Point Redemption Value (₦ per point)</label>
-                                            <input type="number" step="0.0001" min="0" class="form-control"
-                                                id="rs-point-redemption-value">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Min Points Redemption</label>
-                                            <input type="number" step="1" min="0" class="form-control"
-                                                id="rs-min-points-redemption">
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Max Points per Transaction</label>
-                                            <input type="number" step="1" min="1" class="form-control"
-                                                id="rs-max-points-per-transaction" placeholder="No cap">
-                                            <div class="form-text">Blank = no cap.</div>
-                                        </div>
-                                        <div class="col-md-4">
-                                            <label class="form-label">Promotional Bonus Points <span
-                                                    class="text-secondary fw-normal">(per qualifying txn, while
-                                                    active)</span></label>
-                                            <input type="number" step="1" min="0" class="form-control"
-                                                id="rs-promotional-bonus-points">
-                                        </div>
-                                    </div>
-
-                                    <hr class="my-3">
-                                    <div class="mb-2">
-                                        <div class="fw-semibold">Eligibility <span
-                                                class="text-secondary fw-normal">(optional -- leave blank for
-                                                everything to qualify)</span></div>
-                                    </div>
-                                    <div class="row g-3">
-                                        <div class="col-md-4">
-                                            <label class="form-label">Branches</label>
+                                            <label class="form-label">Branches<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Only purchases at these branches earn. Empty: every branch.">?</span></label>
                                             <select multiple class="form-select" id="rs-eligible-branches"></select>
-                                            <div class="form-text">Nothing selected = every branch qualifies.</div>
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label">Services</label>
+                                            <label class="form-label">Services<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Only bookings that include at least one of these services earn. Empty: every service.">?</span></label>
                                             <select multiple class="form-select" id="rs-eligible-services"></select>
-                                            <div class="form-text">Nothing selected = every service qualifies.</div>
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label">Products</label>
+                                            <label class="form-label">Products<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Only shop purchases that include at least one of these products earn. Empty: every product.">?</span></label>
                                             <select multiple class="form-select" id="rs-eligible-products"></select>
-                                            <div class="form-text">Nothing selected = every product qualifies.</div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="card-footer text-end">
-                                    <button type="submit" class="btn btn-primary" id="btn-save-reward-settings">Save
-                                        Reward Settings</button>
-                                </div>
-                            </form>
-                        </div>
+                                </details>
+                            </div>
+                            <div class="card-footer text-end">
+                                <button type="submit" class="btn btn-primary" id="btn-save-reward-settings">Save reward settings</button>
+                            </div>
+                        </form>
 
                         <div class="card">
                             <div class="card-header">
@@ -514,27 +501,25 @@
                             <form id="form-birthday-settings">
                                 <div class="card-body">
                                     <div id="birthday-settings-alert" class="alert d-none mb-3" role="alert"></div>
-                                    <p class="text-secondary small mb-3">On each customer's birthday (01:00 Lagos time) they are emailed a
-                                        personal discount code. Only their account can use it, once. One coupon per birthday date: a customer who changes their birthday
-                                        gets a coupon on the new date too.</p>
+                                    <p class="text-secondary small mb-3">On each customer's birthday they get an email with a personal discount code that only their account can use, once.</p>
 
                                     <div class="row g-3">
                                         <div class="col-12">
                                             <label class="form-check form-switch mb-0">
                                                 <input class="form-check-input" type="checkbox" id="bs-enabled">
-                                                <span class="form-check-label">Send birthday coupons</span>
+                                                <span class="form-check-label">Send birthday coupons<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="When on, every customer with a birthday on file gets the email at 01:00 Lagos time on their birthday. A customer who changes their birthday gets a coupon on the new date too.">?</span></span>
                                             </label>
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label">Discount (%)</label>
+                                            <label class="form-label" for="bs-percentage">Discount (%)<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="How much the coupon takes off. Example: 15 means 15% off the services or shop items (not delivery).">?</span></label>
                                             <input type="number" step="0.5" min="1" max="100" class="form-control" id="bs-percentage">
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label">Valid for (days)</label>
+                                            <label class="form-label" for="bs-validity-days">Valid for (days)<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="How many days the customer has to use the coupon, counted from their birthday. The last day is shown in the email.">?</span></label>
                                             <input type="number" step="1" min="1" max="365" class="form-control" id="bs-validity-days">
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label">Works on</label>
+                                            <label class="form-label">Works on<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Where the customer can use the coupon at checkout: service bookings, the online shop, Academy courses.">?</span></label>
                                             <div>
                                                 <label class="form-check form-check-inline"><input class="form-check-input bs-scope" type="checkbox" value="SERVICES"><span class="form-check-label">Services</span></label>
                                                 <label class="form-check form-check-inline"><input class="form-check-input bs-scope" type="checkbox" value="SHOP"><span class="form-check-label">Shop</span></label>
@@ -542,25 +527,25 @@
                                             </div>
                                         </div>
                                         <div class="col-12">
-                                            <label class="form-label">Email subject</label>
+                                            <label class="form-label" for="bs-subject">Email subject<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="The subject line of the birthday email. You can insert fields like the first name.">?</span></label>
                                             <input type="text" class="form-control" id="bs-subject" maxlength="150">
                                         </div>
                                         <div class="col-lg-8">
-                                            <label class="form-label">Email message</label>
+                                            <label class="form-label">Email message<span class="form-help ms-1" tabindex="0" data-bs-toggle="tooltip" data-bs-placement="top" title="Your message. The coupon itself (code, discount, where it works and the last day) is added below it automatically.">?</span></label>
                                             <textarea id="bs-body" rows="8"></textarea>
                                             <div class="form-text">The coupon (code, discount, where it works, last day) is added below your message automatically.
                                                 <a href="#" id="bs-use-standard">Use the standard message</a></div>
                                         </div>
                                         <div class="col-lg-4">
-                                            <label class="form-label">Fields</label>
-                                            <div class="form-text mb-2">Click to add at the cursor. They also work in the subject.</div>
-                                            <div class="d-flex flex-wrap gap-1" id="bs-fields"></div>
+                                            <label class="form-label">Insert a field</label>
+                                            <div class="form-text mb-2">Adds it where your cursor is, in the subject or the message. Each is replaced with the customer's own details.</div>
+                                            <div id="bs-fields"></div>
                                         </div>
                                     </div>
                                 </div>
                                 <div class="card-footer d-flex flex-wrap gap-2 justify-content-end">
-                                    <button type="button" class="btn btn-outline-secondary" id="btn-birthday-test">Send me a test</button>
-                                    <button type="submit" class="btn btn-primary" id="btn-save-birthday-settings">Save Birthday Coupon</button>
+                                    <button type="button" class="btn btn-outline-secondary" id="btn-birthday-test" data-bs-toggle="tooltip" title="Saves, then emails this message to you with a sample code.">Send me a test</button>
+                                    <button type="submit" class="btn btn-primary" id="btn-save-birthday-settings">Save birthday coupon</button>
                                 </div>
                             </form>
                         </div>
@@ -732,6 +717,7 @@
     <script src="assets/js/tabler.min.js"></script>
     <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
     <script src="assets/js/rich-text-editor.js"></script>
+    <script src="assets/js/field-buttons.js"></script>
 
     <!-- ===== TIER MODAL ===== -->
     <div class="modal modal-blur fade" id="modal-tier" tabindex="-1" role="dialog">
@@ -919,6 +905,28 @@
         var tiersData = [];
         var loadedSections = { dashboard: false, tiers: false, settings: false, lookup: false };
         var branchesCache = null, servicesCache = null, productsCache = null;
+        /** One-line examples under Cashback and Points, from what is typed. */
+        function rsExamples() {
+            var num = function (id) { var v = document.getElementById(id).value; return v === "" ? null : Number(v); };
+            var naira = function (n) { return "\u20a6" + Number(n).toLocaleString("en-NG", { maximumFractionDigits: 2 }); };
+            var pct = num("rs-cashback-percentage") || 0;
+            var cap = num("rs-max-cashback");
+            var cb = 10000 * pct / 100;
+            if (cap != null) cb = Math.min(cb, cap);
+            document.getElementById("rs-cashback-example").textContent = pct
+                ? "Example: a " + naira(10000) + " booking earns " + naira(cb) + " cashback."
+                : "Cashback is off: set a % to turn it on.";
+            var per100 = num("rs-points-per-100") || 0;
+            var bonus = num("rs-promotional-bonus-points") || 0;
+            var pts = Math.floor(10000 / 100 * per100) + bonus;
+            var worth = pts * (num("rs-point-redemption-value") || 0);
+            document.getElementById("rs-points-example").textContent = per100 || bonus
+                ? "Example: a " + naira(10000) + " shop order earns " + pts + " points, worth " + naira(worth) + "."
+                : "Points are off: set the points for every \u20a6100 to turn them on.";
+        }
+
+        // Birthday coupon editor: page level, because loadBirthdayCard (outside the start-up code) uses them too.
+        var bsQuill = null, bsDefaultBody = "", bsFieldButtons = null;
         var typeaheadTimer = null;
         var selectedLookupUserId = null;
         var selectedLookupLabel = "";
@@ -939,6 +947,10 @@
                     // Read-only roles can view the settings but not edit the fields.
                     document.querySelectorAll('#form-reward-settings input, #form-reward-settings select, #form-reward-settings textarea, #form-birthday-settings input, #form-birthday-settings select, #form-birthday-settings textarea')
                         .forEach(function (el) { el.disabled = true; });
+                    // The message editor and its field buttons are view-only too.
+                    if (bsQuill) bsQuill.enable(false);
+                    var bsFieldsEl = document.getElementById("bs-fields"); if (bsFieldsEl) bsFieldsEl.classList.add("d-none");
+                    var bt = document.getElementById("btn-birthday-test"); if (bt) bt.style.display = "none";
                 }
                 if (!RBAC.can('rewards:apply')) {
                     var b4 = document.getElementById('btn-lookup-transfer'); if (b4) b4.style.display = 'none';
@@ -1051,11 +1063,13 @@
                     };
                     var payload = {
                         cashbackPercentage: Number(document.getElementById("rs-cashback-percentage").value || 0),
-                        pointsPerNaira: Number(document.getElementById("rs-points-per-naira").value || 0),
+                        // Shown as points per ₦100; stored as points per ₦1.
+                        pointsPerNaira: Number(document.getElementById("rs-points-per-100").value || 0) / 100,
                         minQualifyingTransaction: Number(document.getElementById("rs-min-qualifying").value || 0),
                         maxCashback: numOrNull("rs-max-cashback"),
-                        redemptionLimit: numOrNull("rs-redemption-limit"),
-                        transferLimit: numOrNull("rs-transfer-limit"),
+                        // One limit on screen; the API checks both when cashback moves to the wallet.
+                        redemptionLimit: numOrNull("rs-wallet-move-limit"),
+                        transferLimit: numOrNull("rs-wallet-move-limit"),
                         rewardExpiryDays: numOrNull("rs-reward-expiry-days"),
                         pointRedemptionValue: Number(document.getElementById("rs-point-redemption-value").value || 0),
                         minPointsRedemption: Number(document.getElementById("rs-min-points-redemption").value || 0),
@@ -1073,13 +1087,31 @@
                     alertEl.textContent = err.message || "Failed to save reward settings.";
                 } finally {
                     btn.disabled = false;
-                    btn.textContent = "Save Reward Settings";
+                    btn.textContent = "Save reward settings";
+                    rsExamples();
                 }
             });
 
 
+            ["rs-cashback-percentage", "rs-max-cashback", "rs-points-per-100", "rs-point-redemption-value", "rs-promotional-bonus-points"].forEach(function (id) {
+                document.getElementById(id).addEventListener("input", rsExamples);
+            });
+            // Tooltips on the Settings tab ("?" next to each setting).
+            document.querySelectorAll('#section-settings [data-bs-toggle="tooltip"]').forEach(function (el) {
+                bootstrap.Tooltip.getOrCreateInstance(el);
+            });
+
             // ── Birthday coupon ──────────────────────────────────────────────
-            var bsQuill = null, bsDefaultBody = "";
+            // The same fields the API offers (it can send a newer list; see loadSettingsTab).
+            var BS_FIELDS = [
+                { key: "firstName", label: "First name" },
+                { key: "code", label: "Coupon code" },
+                { key: "percentage", label: "Discount %" },
+                { key: "expiryDate", label: "Last day to use it" },
+                { key: "worksOn", label: "Where it works" },
+            ];
+            if (window.RichTextEditor) bsQuill = RichTextEditor.attach("bs-body", { minHeight: 220 });
+            if (window.FieldButtons) bsFieldButtons = FieldButtons.attach("bs-fields", BS_FIELDS, ["bs-body", "bs-subject"]);
             function bsAlert(type, text) {
                 var el = document.getElementById("birthday-settings-alert");
                 el.className = type ? "alert alert-" + type : "alert d-none";
@@ -1112,7 +1144,7 @@
                     bsAlert("danger", err.message || "Failed to save the birthday coupon settings.");
                 } finally {
                     btn.disabled = false;
-                    btn.textContent = "Save Birthday Coupon";
+                    btn.textContent = "Save birthday coupon";
                 }
             });
             document.getElementById("btn-birthday-test").addEventListener("click", async function () {
@@ -1516,11 +1548,12 @@
 
                 var settings = await Rewards.getSettings();
                 document.getElementById("rs-cashback-percentage").value = Number(settings.cashbackPercentage);
-                document.getElementById("rs-points-per-naira").value = Number(settings.pointsPerNaira);
+                document.getElementById("rs-points-per-100").value = Math.round(Number(settings.pointsPerNaira) * 100 * 10000) / 10000;
                 document.getElementById("rs-min-qualifying").value = Number(settings.minQualifyingTransaction);
                 document.getElementById("rs-max-cashback").value = settings.maxCashback != null ? Number(settings.maxCashback) : "";
-                document.getElementById("rs-redemption-limit").value = settings.redemptionLimit != null ? Number(settings.redemptionLimit) : "";
-                document.getElementById("rs-transfer-limit").value = settings.transferLimit != null ? Number(settings.transferLimit) : "";
+                // Both limits apply to the same move; show the stricter one.
+                var moveLimits = [settings.redemptionLimit, settings.transferLimit].filter(function (v) { return v != null; }).map(Number);
+                document.getElementById("rs-wallet-move-limit").value = moveLimits.length ? Math.min.apply(null, moveLimits) : "";
                 document.getElementById("rs-reward-expiry-days").value = settings.rewardExpiryDays != null ? settings.rewardExpiryDays : "";
                 document.getElementById("rs-point-redemption-value").value = Number(settings.pointRedemptionValue);
                 document.getElementById("rs-min-points-redemption").value = settings.minPointsRedemption;
@@ -1529,48 +1562,38 @@
                 setSelectedValues("rs-eligible-branches", settings.eligibleBranchIds);
                 setSelectedValues("rs-eligible-services", settings.eligibleServiceIds);
                 setSelectedValues("rs-eligible-products", settings.eligibleProductIds);
-
-                var birthday = await Rewards.getBirthdaySettings();
-                var help = await Rewards.getBirthdayEmailHelp().catch(function () { return { fields: [], defaultBody: "" }; });
-                bsDefaultBody = help.defaultBody || "";
-                document.getElementById("bs-enabled").checked = birthday.isEnabled !== false;
-                document.getElementById("bs-percentage").value = Number(birthday.discountPercentage);
-                document.getElementById("bs-validity-days").value = birthday.validityDays;
-                document.querySelectorAll(".bs-scope").forEach(function (c) { c.checked = (birthday.couponScopes || []).indexOf(c.value) >= 0; });
-                document.getElementById("bs-subject").value = birthday.emailSubject || "";
-                if (!bsQuill && window.RichTextEditor) bsQuill = RichTextEditor.attach("bs-body", { minHeight: 220 });
-                document.getElementById("bs-body").value = birthday.emailBody || bsDefaultBody;
-                var fieldsEl = document.getElementById("bs-fields");
-                fieldsEl.innerHTML = "";
-                (help.fields || []).forEach(function (f) {
-                    var b = document.createElement("button");
-                    b.type = "button";
-                    b.className = "btn btn-sm btn-outline-secondary";
-                    b.textContent = f.label;
-                    b.title = "{{" + f.key + "}}";
-                    b.addEventListener("click", function () {
-                        var text = "{{" + f.key + "}}";
-                        var subject = document.getElementById("bs-subject");
-                        if (document.activeElement === subject) {
-                            var at = subject.selectionStart || subject.value.length;
-                            subject.value = subject.value.slice(0, at) + text + subject.value.slice(subject.selectionEnd || at);
-                            return;
-                        }
-                        if (!bsQuill) return;
-                        var range = bsQuill.getSelection(true);
-                        var i = range ? range.index : bsQuill.getLength() - 1;
-                        bsQuill.insertText(i, text, "user");
-                        bsQuill.setSelection(i + text.length, 0, "user");
-                    });
-                    // Keep the subject's cursor when a field button is pressed.
-                    b.addEventListener("mousedown", function (e) { if (document.activeElement === document.getElementById("bs-subject")) e.preventDefault(); });
-                    fieldsEl.appendChild(b);
-                });
+                // Open the optional limits when some are set, so they are not hidden.
+                if ((settings.eligibleBranchIds || []).length || (settings.eligibleServiceIds || []).length || (settings.eligibleProductIds || []).length) {
+                    document.getElementById("rs-limits").open = true;
+                }
+                rsExamples();
 
                 loadedSections.settings = true;
             } catch (err) {
                 document.getElementById("reward-settings-alert").className = "alert alert-danger";
                 document.getElementById("reward-settings-alert").textContent = err.message || "Failed to load Rewards Settings.";
+            }
+            // The birthday card loads on its own: a problem above does not stop it.
+            loadBirthdayCard();
+        }
+
+        /** The Birthday Coupon card. The editor and field buttons are already set up. */
+        async function loadBirthdayCard() {
+            try {
+                var birthday = await Rewards.getBirthdaySettings();
+                var help = await Rewards.getBirthdayEmailHelp().catch(function () { return null; });
+                if (help && help.fields && help.fields.length && bsFieldButtons) bsFieldButtons.setFields(help.fields);
+                bsDefaultBody = (help && help.defaultBody) || bsDefaultBody;
+                document.getElementById("bs-enabled").checked = birthday.isEnabled !== false;
+                document.getElementById("bs-percentage").value = birthday.discountPercentage != null ? Number(birthday.discountPercentage) : 15;
+                document.getElementById("bs-validity-days").value = birthday.validityDays || 30;
+                document.querySelectorAll(".bs-scope").forEach(function (c) { c.checked = (birthday.couponScopes || ["SERVICES", "SHOP"]).indexOf(c.value) >= 0; });
+                document.getElementById("bs-subject").value = birthday.emailSubject || "Happy birthday from Hairlux!";
+                document.getElementById("bs-body").value = birthday.emailBody || bsDefaultBody;
+            } catch (err) {
+                var el = document.getElementById("birthday-settings-alert");
+                el.className = "alert alert-danger";
+                el.textContent = err.message || "Failed to load the birthday coupon settings.";
             }
         }
 
