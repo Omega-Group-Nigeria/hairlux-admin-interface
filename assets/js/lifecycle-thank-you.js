@@ -70,7 +70,10 @@ const ThankYouTab = (function () {
         $('ty-sms-preview').textContent = sms;
         $('ty-sms-count').textContent = sms.length + ' characters with sample values, about ' + smsPages(sms.length) + ' SMS page(s)';
         $('ty-push-preview').innerHTML = '<strong>' + esc(fill(v.pushTitle)) + '</strong><br>' + esc(fill(v.pushBody));
-        $('ty-email-preview').innerHTML = '<strong>' + esc(fill(v.emailSubject)) + '</strong><br>' + esc(fill(v.emailBody)).replace(/\n/g, '<br>');
+        // The email is rich text (older wording may still be plain text).
+        var isRich = /<\/?(p|br|strong|em|u|h[1-3]|ol|ul|li|a)(\s[^>]*)?\/?>/i.test(v.emailBody || '');
+        $('ty-email-preview').innerHTML = '<strong>' + esc(fill(v.emailSubject)) + '</strong><br>' +
+            (isRich ? fill(v.emailBody) : esc(fill(v.emailBody)).replace(/\n/g, '<br>'));
     }
 
     async function load() {
@@ -142,6 +145,17 @@ const ThankYouTab = (function () {
     function wire() {
         _wired = true;
         _canEdit = RBAC.can('lifecycle_campaigns:update');
+        // The email message is written in the rich text editor, like other emails.
+        if (window.RichTextEditor) RichTextEditor.attach('ty-emailBody', { minHeight: 180 });
+        if (window.FieldButtons) {
+            FieldButtons.attach('ty-fields', [
+                { key: 'firstName', label: 'First name' },
+                { key: 'customerName', label: 'Full name' },
+                { key: 'serviceName', label: 'Service' },
+                { key: 'branchName', label: 'Branch' },
+                { key: 'bookingCode', label: 'Booking code' },
+            ], ['ty-emailBody', 'ty-emailSubject', 'ty-smsBody', 'ty-pushTitle', 'ty-pushBody']);
+        }
         $('tab-thank-you').addEventListener('input', sync);
         $('tab-thank-you').addEventListener('change', sync);
         $('ty-btn-save').addEventListener('click', save);
