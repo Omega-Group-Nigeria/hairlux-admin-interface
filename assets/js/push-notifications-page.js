@@ -78,7 +78,7 @@
                     return '<button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2" data-pick="' + i + '">' +
                         (p.imageUrl ? '<img src="' + esc(p.imageUrl) + '" alt="" class="rounded" style="width:32px;height:32px;object-fit:cover">' : '') +
                         '<span class="flex-fill text-truncate">' + esc(p.name) + '</span><span class="small text-secondary">' + esc(ngn(p.price)) + '</span></button>';
-                }).join('') : '<div class="list-group-item small text-secondary">No products on sale in the app match.</div>';
+                }).join('') : '<div class="list-group-item small text-secondary">No products on sale in the shop match.</div>';
             } catch (e) {
                 box.innerHTML = '<div class="list-group-item small text-danger">' + esc(e.message) + '</div>';
             }
@@ -88,7 +88,7 @@
         try {
             var res = await PushCampaigns.targets('');
             $('f-category').innerHTML = '<option value="">Choose a category</option>' + res.categories.map(function (c) {
-                return '<option value="' + esc(c.id) + '">' + esc(c.name) + ' (' + plural(c.appProducts, 'product') + ' in the app)</option>';
+                return '<option value="' + esc(c.id) + '">' + esc(c.name) + ' (' + plural(c.shopProducts, 'product') + ' on sale)</option>';
             }).join('');
             _categoriesLoaded = true;
         } catch (e) {
