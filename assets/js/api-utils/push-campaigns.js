@@ -34,6 +34,8 @@ const PushCampaigns = (function () {
     return {
         list: (params) => apiFetch(base + qs(params)),
         audience: (audience, platform) => apiFetch(base + '/audience' + qs({ audience, platform })),
+        // Products (on sale in the app) and categories a notification can open.
+        targets: (search) => apiFetch(base + '/targets' + qs({ search })),
         get: (id) => apiFetch(`${base}/${id}`),
         create: (payload) => apiFetch(base, jsonBody('POST', payload)),
         cancel: (id) => apiFetch(`${base}/${id}/cancel`, jsonBody('POST')),

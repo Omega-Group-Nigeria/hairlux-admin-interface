@@ -42,6 +42,68 @@
     }
     function when() { return document.querySelector('input[name="f-when"]:checked').value; }
 
+    // ---- "When tapped, open": nothing, a shop product, a shop category or a link
+    var _product = null;          // { id, name, price, category, imageUrl }
+    var _categoriesLoaded = false;
+    var _searchTimer = null;
+    function ngn(v) { return '\u20a6' + Number(v || 0).toLocaleString('en-NG'); }
+    function updateOpen() {
+        var v = $('f-open').value;
+        $('open-product').hidden = v !== 'product';
+        $('open-category').hidden = v !== 'category';
+        $('open-link').hidden = v !== 'link';
+        $('open-hint').hidden = v !== 'product' && v !== 'category';
+        if (v === 'product' && !_product) { searchProducts(); $('f-product-search').focus(); }
+        if (v === 'category' && !_categoriesLoaded) loadCategories();
+    }
+    function chooseProduct(p) {
+        _product = p;
+        $('product-picker').hidden = !!p;
+        $('product-chosen').hidden = !p;
+        $('product-chosen').innerHTML = p
+            ? (p.imageUrl ? '<img src="' + esc(p.imageUrl) + '" alt="" class="rounded" style="width:40px;height:40px;object-fit:cover">' : '') +
+              '<div class="flex-fill" style="min-width:0"><div class="fw-semibold text-truncate">' + esc(p.name) + '</div><div class="small text-secondary">' + esc(ngn(p.price)) + (p.category ? ' · ' + esc(p.category) : '') + '</div></div>' +
+              '<button type="button" class="btn btn-sm btn-ghost-secondary" id="btn-product-change">Change</button>'
+            : '';
+    }
+    function searchProducts() {
+        clearTimeout(_searchTimer);
+        _searchTimer = setTimeout(async function () {
+            var box = $('product-results');
+            box.innerHTML = '<div class="list-group-item small text-secondary">Searching...</div>';
+            try {
+                var res = await PushCampaigns.targets($('f-product-search').value.trim());
+                box._items = res.products;
+                box.innerHTML = res.products.length ? res.products.map(function (p, i) {
+                    return '<button type="button" class="list-group-item list-group-item-action d-flex align-items-center gap-2" data-pick="' + i + '">' +
+                        (p.imageUrl ? '<img src="' + esc(p.imageUrl) + '" alt="" class="rounded" style="width:32px;height:32px;object-fit:cover">' : '') +
+                        '<span class="flex-fill text-truncate">' + esc(p.name) + '</span><span class="small text-secondary">' + esc(ngn(p.price)) + '</span></button>';
+                }).join('') : '<div class="list-group-item small text-secondary">No products on sale in the shop match.</div>';
+            } catch (e) {
+                box.innerHTML = '<div class="list-group-item small text-danger">' + esc(e.message) + '</div>';
+            }
+        }, 250);
+    }
+    async function loadCategories() {
+        try {
+            var res = await PushCampaigns.targets('');
+            $('f-category').innerHTML = '<option value="">Choose a category</option>' + res.categories.map(function (c) {
+                return '<option value="' + esc(c.id) + '">' + esc(c.name) + ' (' + plural(c.shopProducts, 'product') + ' on sale)</option>';
+            }).join('');
+            _categoriesLoaded = true;
+        } catch (e) {
+            showAlert('Could not load categories: ' + e.message, 'danger');
+        }
+    }
+    function resetOpen() {
+        $('f-open').value = '';
+        $('f-link').value = '';
+        $('f-category').value = '';
+        $('f-product-search').value = '';
+        chooseProduct(null);
+        updateOpen();
+    }
+
     // ── Compose ─────────────────────────────────────────────────────────
 
     // Cover image: uploaded as soon as it is chosen; the address goes with the notification.
@@ -124,9 +186,26 @@
             platform: $('f-platform').value,
             title: $('f-title').value.trim(),
             body: $('f-body').value.trim(),
-            link: $('f-link').value.trim() || undefined,
             imageUrl: _imageUrl || undefined,
         };
+        var open = $('f-open').value;
+        if (open === 'link') {
+            payload.link = $('f-link').value.trim() || undefined;
+            if (!payload.link) throw new Error('Enter the link to open, or choose "The app".');
+        }
+        if (open === 'product') {
+            if (!_product) throw new Error('Choose the product to open.');
+            payload.productId = _product.id;
+            payload._productName = _product.name;
+        }
+        if (open === 'category') {
+            if (!$('f-category').value) throw new Error('Choose the category to open.');
+            payload.categoryId = $('f-category').value;
+            payload._categoryName = $('f-category').selectedOptions[0].textContent.replace(/ \(.*\)$/, '');
+        }
+        if ((payload.productId || payload.categoryId) && payload.audience === 'BEAUTICIANS') {
+            throw new Error('Shop pages open in the customer app. Send it to customers, or choose "The app".');
+        }
         if (_imageBusy) throw new Error('Wait for the image to finish uploading.');
         if (!payload.title) throw new Error('Give the notification a title.');
         if (!payload.body) throw new Error('Write the message.');
@@ -159,15 +238,21 @@
         $('confirm-text').innerHTML = '<p class="mb-1"><strong>' + esc(_pending.title) + '</strong></p><p class="text-secondary">' + esc(_pending.body) + '</p>' +
             (_pending.imageUrl ? '<img src="' + esc(_pending.imageUrl) + '" alt="Cover image" class="rounded mb-2" style="width:100%;aspect-ratio:2/1;object-fit:cover">' : '') +
             '<p class="mb-0">To ' + esc(who) + esc(reach) + (_pending.scheduledFor ? ', on <strong>' + esc(fmt(_pending.scheduledFor)) + '</strong>' : ', <strong>now</strong>') + '.' +
-            (_pending.scheduledFor ? '' : ' This cannot be undone.') + '</p>';
+            (_pending.scheduledFor ? '' : ' This cannot be undone.') + '</p>' +
+            (_pending.productId ? '<p class="mb-0 mt-1 small">Tapping it opens the product <strong>' + esc(_pending._productName) + '</strong>.</p>' : '') +
+            (_pending.categoryId ? '<p class="mb-0 mt-1 small">Tapping it opens the category <strong>' + esc(_pending._categoryName) + '</strong>.</p>' : '');
         $('btn-confirm').textContent = _pending.scheduledFor ? 'Schedule' : 'Send';
         _confirmAction = sendPending;
         bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
     }
 
     async function sendPending() {
-        var r = await PushCampaigns.create(_pending);
-        ['f-title', 'f-body', 'f-link'].forEach(function (id) { $(id).value = ''; });
+        var payload = Object.assign({}, _pending);
+        delete payload._productName;
+        delete payload._categoryName;
+        var r = await PushCampaigns.create(payload);
+        ['f-title', 'f-body'].forEach(function (id) { $(id).value = ''; });
+        resetOpen();
         setImage(null);
         updatePreview();
         showAlert(r.status === 'SCHEDULED' ? 'Scheduled for ' + fmt(r.scheduledFor) + '.' : 'Sending now. The results appear below in a moment.', 'success');
@@ -230,6 +315,8 @@
                     '<div class="d-flex justify-content-between gap-2"><div style="min-width:0"><div class="fw-semibold">' + esc(c.title) + '</div>' +
                     '<div class="text-secondary small">' + esc(c.body) + '</div>' +
                     (c.link ? '<div class="small text-truncate">Link: ' + esc(c.link) + '</div>' : '') +
+                    (c.product ? '<div class="small text-truncate">Opens product: ' + esc(c.product.name) + '</div>' : '') +
+                    (c.category ? '<div class="small text-truncate">Opens category: ' + esc(c.category.name) + '</div>' : '') +
                     (c.imageUrl ? '<img src="' + esc(c.imageUrl) + '" alt="Cover image" class="rounded mt-2" style="width:160px;aspect-ratio:2/1;object-fit:cover">' : '') + '</div>' +
                     '<span class="badge ' + st.cls + ' align-self-start">' + esc(st.label) + '</span></div>' +
                     '<div class="small mt-1">' + esc(AUDIENCE[c.audience] || c.audience) + ', ' + esc(PLATFORM[c.platform] || c.platform) + ' · ' + results(c) + '</div>' + breakdownTable(c) +
@@ -272,6 +359,15 @@
                 if (file) uploadImage(file);
             });
             $('btn-image-remove').addEventListener('click', function () { setImage(null); });
+            $('f-open').addEventListener('change', updateOpen);
+            $('f-product-search').addEventListener('input', searchProducts);
+            $('product-results').addEventListener('click', function (e) {
+                var b = e.target.closest('[data-pick]');
+                if (b) chooseProduct(this._items[Number(b.dataset.pick)]);
+            });
+            $('product-chosen').addEventListener('click', function (e) {
+                if (e.target.closest('#btn-product-change')) { chooseProduct(null); $('f-product-search').focus(); }
+            });
             ['f-audience', 'f-platform'].forEach(function (id) { $(id).addEventListener('change', loadSize); });
             document.querySelectorAll('input[name="f-when"]').forEach(function (r) { r.addEventListener('change', updateWhen); });
             $('btn-send').addEventListener('click', askToSend);
