@@ -134,6 +134,29 @@ var RichTextEditor = window.RichTextEditor || (function () {
         return (d.textContent || '').replace(/\s+/g, ' ').trim();
     }
 
-    return { attach: attach, attachAll: attachAll, toHtml: toHtml, toText: toText };
+    /**
+     * Stored rich text -> HTML that is safe to show in the page (previews).
+     * Parsed in an inert <template>; active elements, on* handlers, inline
+     * styles and javascript:/data: links are dropped; links open in a new tab.
+     */
+    function toSafeHtml(v) {
+        var tpl = document.createElement('template');
+        tpl.innerHTML = toHtml(v);
+        Array.prototype.forEach.call(tpl.content.querySelectorAll('script,style,iframe,frame,object,embed,link,meta,base,form,input,button,textarea,select,svg,math'), function (n) { n.remove(); });
+        Array.prototype.forEach.call(tpl.content.querySelectorAll('*'), function (el) {
+            Array.prototype.slice.call(el.attributes).forEach(function (a) {
+                var name = a.name.toLowerCase();
+                var val = String(a.value || '').replace(/[\u0000- ]/g, '').toLowerCase();
+                if (name.indexOf('on') === 0 || name === 'style' || name === 'srcdoc' ||
+                    (['href', 'src', 'xlink:href', 'action', 'formaction'].indexOf(name) !== -1 && /^(javascript|vbscript|data):/.test(val))) {
+                    el.removeAttribute(a.name);
+                }
+            });
+            if (el.tagName === 'A') { el.setAttribute('target', '_blank'); el.setAttribute('rel', 'noopener noreferrer'); }
+        });
+        return tpl.innerHTML;
+    }
+
+    return { attach: attach, attachAll: attachAll, toHtml: toHtml, toText: toText, toSafeHtml: toSafeHtml };
 })();
 window.RichTextEditor = RichTextEditor;
