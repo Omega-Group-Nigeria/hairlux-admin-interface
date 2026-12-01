@@ -163,7 +163,10 @@
         $('confirm-title').textContent = (_pending.scheduledFor ? 'Schedule this ' : 'Send this ') + (_pending.channel === 'SMS' ? 'SMS' : 'email') + (_pending.scheduledFor ? '?' : ' now?');
         $('confirm-text').innerHTML =
             (_pending.subject ? '<p class="mb-1"><strong>' + esc(_pending.subject) + '</strong></p>' : '') +
-            '<div class="text-secondary border rounded p-2 mb-2" style="white-space:pre-wrap;max-height:220px;overflow:auto">' + esc(_pending.body) + '</div>' +
+            // Email is rich text: show it formatted, not as raw tags. SMS is plain text.
+            (_pending.channel === 'EMAIL' && window.RichTextEditor
+                ? '<div class="border rounded p-2 mb-2 broadcast-preview" style="max-height:260px;overflow:auto">' + RichTextEditor.toSafeHtml(_pending.body) + '</div>'
+                : '<div class="text-secondary border rounded p-2 mb-2" style="white-space:pre-wrap;max-height:220px;overflow:auto">' + esc(_pending.body) + '</div>') +
             '<p class="mb-0">To ' + esc(AUDIENCE[_pending.audience]) + esc(reach) + (_pending.scheduledFor ? ', on <strong>' + esc(fmt(_pending.scheduledFor)) + '</strong>' : ', <strong>now</strong>') + '.' +
             (_pending.scheduledFor ? '' : ' This cannot be undone.') + '</p>' + cost;
         $('btn-confirm').textContent = _pending.scheduledFor ? 'Schedule' : 'Send';
