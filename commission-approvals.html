@@ -359,7 +359,8 @@
                     : '';
                 return '<tr>' +
                     '<td>' + (selectable ? '<input class="form-check-input m-0 row-chk" type="checkbox" data-id="' + esc(r.id) + '"' + (_selected[r.id] ? ' checked' : '') + '>' : '') + '</td>' +
-                    '<td><div class="fw-semibold">' + esc(r.booking.bookingCode) + '</div>' +
+                    '<td><div class="fw-semibold">' + esc(r.booking.bookingCode) +
+                        (r.booking.kind === 'CUSTOMER_BOOKING' ? ' <span class="badge bg-azure-lt" title="Booked in the app, on the website or on an ad page, then checked in at the branch">App/web booking</span>' : '') + '</div>' +
                         '<div class="text-secondary small">' + Payroll.formatDate(r.booking.completedAt || r.calculatedAt) + ' · ' + esc(r.booking.customerName) + '</div>' +
                         (r.period ? '<div class="text-secondary small">Payroll: ' + esc(r.period.label) + '</div>' : '') + '</td>' +
                     '<td><div>' + esc(r.staff.name) + '</div><div class="text-secondary small">' + esc(r.staff.staffCode || '') + (r.staff.branch ? ' · ' + esc(r.staff.branch.name) : '') + '</div></td>' +

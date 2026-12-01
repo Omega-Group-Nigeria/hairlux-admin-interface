@@ -119,7 +119,7 @@
                             <h3 class="card-title mb-0">Recalculate commissions</h3>
                         </div>
                         <div class="card-body">
-                            <p class="text-secondary small mb-3">Finds bookings in the date range whose commission was recorded at <strong>0%</strong> (no active plan at the time) and recalculates them with the staff member's <strong>current</strong> Commission Plan (rate and eligible services, including services added after completion). <br>How each payroll period is handled: <strong>Awaiting Release</strong> (generated, not yet approved): records are corrected and each affected staff member's payslip and locked wallet credit are recalculated automatically on Apply. <strong>Draft, never generated</strong>: records are corrected; generate the period afterwards as usual. <strong>Draft that already credited wallets</strong> (sent back for correction): not changed; click Generate for that period first, then run this again. <strong>Released</strong>: never changed; listed with the shortfall so you can add a Bonus adjustment.</p>
+                            <p class="text-secondary small mb-3">Finds bookings in the date range whose commission was recorded at <strong>0%</strong> (no active plan at the time) and recalculates them with the staff member's <strong>current</strong> Commission Plan (rate and eligible services, including services added after completion). It also finds <strong>app, website and ad bookings</strong> checked in at a branch that never got a commission (before 30 Nov 2026 these were missed) and adds it, dated the day of the service. <br>How each payroll period is handled: <strong>Awaiting Release</strong> (generated, not yet approved): records are corrected and each affected staff member's payslip and locked wallet credit are recalculated automatically on Apply. <strong>Draft, never generated</strong>: records are corrected; generate the period afterwards as usual. <strong>Draft that already credited wallets</strong> (sent back for correction): not changed; click Generate for that period first, then run this again. <strong>Released</strong>: never changed; listed with the shortfall so you can add a Bonus adjustment.</p>
                             <div class="alert alert-danger d-none" id="recalc-error"></div>
                             <div class="row g-3 align-items-end">
                                 <div class="col-md-3">
@@ -399,7 +399,8 @@
             var html = '';
             if (d.dryRun) {
                 html += '<div class="alert alert-info small mb-3">Preview only: nothing has been changed yet. ' +
-                    t.recordsToUpdate + ' record(s) can be corrected: ' + money(t.oldTotal) + ' \u2192 <strong>' + money(t.newTotal) + '</strong> (difference <strong>' + money(t.difference) + '</strong>).</div>';
+                    t.recordsToUpdate + ' record(s) can be corrected: ' + money(t.oldTotal) + ' \u2192 <strong>' + money(t.newTotal) + '</strong> (difference <strong>' + money(t.difference) + '</strong>).' +
+                    (t.missingToAdd ? ' Of these, <strong>' + t.missingToAdd + '</strong> are app, website or ad bookings with no commission yet: Apply adds them.' : '') + '</div>';
             } else {
                 html += '<div class="alert alert-success small mb-3"><strong>' + t.recordsUpdated + '</strong> commission record(s) updated (' + money(t.oldTotal) + ' \u2192 ' + money(t.newTotal) + ').' +
                     ((d.payslipsRecalculated || []).length ? ' ' + d.payslipsRecalculated.length + ' Awaiting Release payslip(s) recalculated below.' : '') + '</div>';
@@ -432,14 +433,14 @@
                     }).join('') +
                     '</tbody></table></div>';
             } else {
-                html += '<div class="text-secondary small mb-3">No 0% commission records in this range can be recalculated.</div>';
+                html += '<div class="text-secondary small mb-3">No 0% or missing commissions in this range can be recalculated.</div>';
             }
 
             if (d.needsManualAdjustment && d.needsManualAdjustment.length) {
                 html += '<div class="alert alert-warning small mb-2"><strong>Needs manual adjustment:</strong> these bookings fall in a payroll period that is already Released (paid), so they were not changed. Add a <em>Bonus</em> payroll adjustment for the shortfall (e.g. in the next Draft period) from the <a href="payroll.html">Payroll</a> page.</div>' +
                     '<div class="table-responsive mb-3"><table class="table table-sm table-vcenter"><thead><tr><th>Booking</th><th>Staff</th><th>Date</th><th>Period</th><th class="text-end">Recorded</th><th class="text-end">Should be</th><th class="text-end">Shortfall</th></tr></thead><tbody>' +
                     d.needsManualAdjustment.map(function (r) {
-                        return '<tr><td>' + esc(r.bookingCode) + '</td><td>' + esc(r.staffName) + '</td><td>' + Payroll.formatDate(r.calculatedAt) + '</td>' +
+                        return '<tr><td>' + esc(r.bookingCode) + (r.missingCommission ? ' <span class="badge bg-azure-lt" title="App, website or ad booking with no commission recorded">no commission yet</span>' : '') + '</td><td>' + esc(r.staffName) + '</td><td>' + Payroll.formatDate(r.calculatedAt) + '</td>' +
                             '<td>' + esc(r.period ? r.period.label + ' (' + r.period.status.replace(/_/g, ' ') + ')' : '-') + '</td>' +
                             '<td class="text-end">' + money(r.currentAmount) + '</td><td class="text-end">' + money(r.correctAmount) + '</td><td class="text-end fw-semibold text-warning">' + money(r.shortfall) + '</td></tr>';
                     }).join('') +
