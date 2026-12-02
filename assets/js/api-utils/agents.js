@@ -41,9 +41,36 @@ const Agents = (function () {
         alerts: (params) => apiFetch(base + '/alerts' + qs(params)),
         readAlerts: (ids) => apiFetch(base + '/alerts/read', jsonBody('POST', ids && ids.length ? { ids } : {})),
         announce: (payload) => apiFetch(base + '/announcements', jsonBody('POST', payload)),
+        announcements: (params) => apiFetch(base + '/announcements' + qs(params)),
+        training: () => apiFetch(base + '/training'),
+        trainingResults: (params) => apiFetch(base + '/training/results' + qs(params)),
+        createTraining: (payload) => apiFetch(base + '/training', jsonBody('POST', payload)),
+        updateTraining: (id, payload) => apiFetch(`${base}/training/${id}`, jsonBody('PATCH', payload)),
+        deleteTraining: (id) => apiFetch(`${base}/training/${id}`, { method: 'DELETE' }),
+        // Not Auth.fetch: it forces a JSON Content-Type, and a file upload needs the browser's multipart one (same as lms.js).
+        uploadTrainingVideo: async (id, file) => {
+            const fd = new FormData();
+            fd.append('video', file);
+            const res = await fetch((window.API_BASE || '').replace(/\/$/, '') + `${base}/training/${id}/video`, {
+                method: 'POST', headers: { Authorization: 'Bearer ' + Auth.getToken() }, body: fd,
+            });
+            const raw = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error((Array.isArray(raw.message) ? raw.message.join('. ') : raw.message) || `Upload failed (${res.status})`);
+            return raw.data !== undefined ? raw.data : raw;
+        },
+        removeTrainingVideo: (id) => apiFetch(`${base}/training/${id}/video`, { method: 'DELETE' }),
+        updateAnnouncement: (id, payload) => apiFetch(`${base}/announcements/${id}`, jsonBody('PATCH', payload)),
+        cancelAnnouncement: (id) => apiFetch(`${base}/announcements/${id}/cancel`, jsonBody('POST')),
+        sendAnnouncementNow: (id) => apiFetch(`${base}/announcements/${id}/send-now`, jsonBody('POST')),
 
         list: (params) => apiFetch(base + qs(params)),
         get: (id) => apiFetch(`${base}/${id}`),
+        /** The agent's ID card PDF (a Blob). */
+        idCard: async (id) => {
+            const res = await Auth.fetch(`${base}/${id}/id-card.pdf`);
+            if (!res || !res.ok) throw new Error('Could not load the ID card.');
+            return res.blob();
+        },
         // New bank accounts, addresses and photos agents asked for after approval.
         changeRequests: (params) => apiFetch(base + '/change-requests' + qs(params)),
         approveChange: (id, note) => apiFetch(`${base}/change-requests/${id}/approve`, jsonBody('POST', { note: note || undefined })),

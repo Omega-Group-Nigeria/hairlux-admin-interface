@@ -19,6 +19,7 @@
     <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
     <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
     <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet" />
     <style>
         @import url("https://rsms.me/inter/inter.css");
         .progress-xs { height: 4px; }
@@ -99,6 +100,8 @@
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="withdrawals">Withdrawals <span class="badge bg-warning text-dark ms-1" id="tab-wd" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="customers">Customers &amp; leads</a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="reports">Reports</a></li>
+                                <li class="nav-item"><a class="nav-link" href="#" data-tab="training">Training</a></li>
+                                <li class="nav-item"><a class="nav-link" href="#" data-tab="announcements">Announcements <span class="badge bg-blue-lt ms-1" id="tab-ann" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="alerts">Alerts <span class="badge bg-red ms-1" id="tab-alerts" hidden></span></a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="settings">Settings</a></li>
                             </ul>
@@ -278,6 +281,29 @@
                             </div>
                         </div>
 
+                        <!-- Training -->
+                        <div data-pane="training" hidden>
+                            <div class="card-body border-bottom py-3 d-flex align-items-center gap-2 flex-wrap">
+                                <div class="text-secondary small">Short videos with a quick quiz. Agents see published modules in the Training Centre; drafts stay hidden.</div>
+                                <button class="btn btn-primary btn-sm ms-auto d-none" id="btn-tr-new">Add module</button>
+                            </div>
+                            <div class="list-group list-group-flush" id="tr-list"></div>
+                        </div>
+
+                        <!-- Announcements -->
+                        <div data-pane="announcements" hidden>
+                            <div class="card-body border-bottom py-3 d-flex align-items-center gap-2 flex-wrap">
+                                <div class="btn-group" id="ann-status">
+                                    <button class="btn btn-sm active" data-ann-status="">All</button>
+                                    <button class="btn btn-sm" data-ann-status="SCHEDULED">Scheduled</button>
+                                    <button class="btn btn-sm" data-ann-status="PUBLISHED">Sent</button>
+                                    <button class="btn btn-sm" data-ann-status="CANCELLED">Cancelled</button>
+                                </div>
+                                <button class="btn btn-primary btn-sm ms-auto d-none" id="btn-ann-new">New announcement</button>
+                            </div>
+                            <div class="list-group list-group-flush" id="ann-list"></div>
+                        </div>
+
                         <!-- Settings -->
                         <div data-pane="settings" hidden>
                             <form class="card-body" id="s-form" novalidate>
@@ -295,15 +321,19 @@
                                         <div class="col-6 col-md"><label class="form-label">Paid bookings a month</label><input type="number" min="1" class="form-control" id="s-targetMonthlyPaidBookings"></div>
                                     </div>
 
-                                    <h3 class="card-title">Daily earning</h3>
+                                    <h3 class="card-title">Daily bonus</h3>
+                                    <div class="text-secondary small mb-2">Each day every active agent sees the bonus in their wallet, locked. It unlocks (and can be withdrawn) the moment they reach the day's target, and expires at midnight if they do not.</div>
                                     <div class="row g-3 mb-2">
                                         <div class="col-6 col-md-3"><label class="form-label">Qualifying sign-ups a day</label><input type="number" min="0" class="form-control" id="s-qualifyRegistrations"><div class="form-hint">Verified customers only.</div></div>
                                         <div class="col-6 col-md-3"><label class="form-label">Qualifying paid bookings a day</label><input type="number" min="0" class="form-control" id="s-qualifyPaidBookings"></div>
-                                        <div class="col-6 col-md-3"><label class="form-label">Daily earning (max ₦10,000)</label><div class="input-group"><span class="input-group-text">₦</span><input type="number" min="0" max="10000" step="0.01" class="form-control" id="s-dailyEarningAmount"></div></div>
-                                        <div class="col-6 col-md-3"><label class="form-label">Hold before withdrawal (hours)</label><input type="number" min="0" max="720" class="form-control" id="s-earningHoldHours"></div>
+                                        <div class="col-6 col-md-3"><label class="form-label">Daily bonus (max ₦10,000)</label><div class="input-group"><span class="input-group-text">₦</span><input type="number" min="0" max="10000" step="0.01" class="form-control" id="s-dailyEarningAmount"></div></div>
+                                        <div class="col-6 col-md-3"><label class="form-label">"Bonus available" email at</label><select class="form-select" id="s-bonusEmailHour"><option value="">Off (no email)</option><option value="0">00:00</option><option value="1">01:00</option><option value="2">02:00</option><option value="3">03:00</option><option value="4">04:00</option><option value="5">05:00</option><option value="6">06:00</option><option value="7">07:00</option><option value="8">08:00</option><option value="9">09:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option><option value="23">23:00</option></select><div class="form-hint">Lagos time, every day.</div></div>
                                     </div>
-                                    <label class="form-check mb-1"><input class="form-check-input" type="checkbox" id="s-earningsNeedApproval"><span class="form-check-label">Daily earnings need an admin's approval</span></label>
-                                    <label class="form-check mb-4"><input class="form-check-input" type="checkbox" id="s-dailyEarningsAfterMonthlyTarget"><span class="form-check-label">Keep paying daily earnings after an agent reaches the monthly target</span></label>
+                                    <div class="row g-3 mb-2">
+                                        <div class="col-6 col-md-3"><label class="form-label">Hold on monthly bonuses and incentives (hours)</label><input type="number" min="0" max="720" class="form-control" id="s-earningHoldHours"></div>
+                                    </div>
+                                    <label class="form-check mb-1"><input class="form-check-input" type="checkbox" id="s-earningsNeedApproval"><span class="form-check-label">Unlocked daily bonuses need an admin's approval before agents can withdraw them</span></label>
+                                    <label class="form-check mb-4"><input class="form-check-input" type="checkbox" id="s-dailyEarningsAfterMonthlyTarget"><span class="form-check-label">Keep giving the daily bonus after an agent reaches the monthly target</span></label>
 
                                     <h3 class="card-title">Monthly bonus levels</h3>
                                     <div class="table-responsive mb-2">
@@ -333,7 +363,11 @@
                                         <div class="col-6 col-md-3"><label class="form-label">Days between withdrawals</label><input type="number" min="0" max="90" class="form-control" id="s-withdrawalIntervalDays"><div class="form-hint">0 = any time (one at a time).</div></div>
                                         <div class="col-6 col-md-3"><label class="form-label">How agents are paid</label><select class="form-select" id="s-payoutMethod"><option value="PAYSTACK_TRANSFER">Paystack transfer</option><option value="MANUAL">Manual bank transfer</option></select></div>
                                     </div>
-                                    <label class="form-check mb-4"><input class="form-check-input" type="checkbox" id="s-autoApproveWithdrawals"><span class="form-check-label">Approve withdrawals automatically (no admin approval)</span></label>
+                                    <div class="row g-3 mb-2">
+                                        <div class="col-6 col-md-3"><label class="form-label">Pay withdrawals after (hours)</label><input type="number" min="0" max="168" class="form-control" id="s-payoutDelayHours"><div class="form-hint">Counted from the request. 0 = straight away.</div></div>
+                                        <div class="col-md-6"><label class="form-label">Payment processing</label><select class="form-select" id="s-autoApproveWithdrawals"><option value="true">Automatic: paid when the time comes, no approval</option><option value="false">Manual: an admin approves each withdrawal</option></select><div class="form-hint">Manual with Paystack: an approved withdrawal is sent once its time comes. Manual bank transfer: an admin pays it and marks it paid.</div></div>
+                                    </div>
+                                    <div class="mb-4"></div>
 
                                     <h3 class="card-title">Agent terms</h3>
                                     <textarea class="form-control terms-box mb-1" id="s-termsText" maxlength="20000" placeholder="The terms agents read and accept before they start"></textarea>
@@ -382,20 +416,66 @@
         </div>
     </div>
 
+    <!-- Training module -->
+    <div class="modal modal-blur fade" id="modal-training" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="tr-modal-title">Training module</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8"><label class="form-label required" for="tr-title">Title</label><input class="form-control" id="tr-title" maxlength="160"></div>
+                        <div class="col-6 col-md-2"><label class="form-label" for="tr-order">Order</label><input type="number" min="0" class="form-control" id="tr-order"></div>
+                        <div class="col-6 col-md-2"><label class="form-label" for="tr-pass">Pass mark %</label><input type="number" min="1" max="100" class="form-control" id="tr-pass"></div>
+                        <div class="col-12"><label class="form-label" for="tr-summary">Short description</label><input class="form-control" id="tr-summary" maxlength="500"></div>
+                        <div class="col-12">
+                            <label class="form-label">Video</label>
+                            <input class="form-control" id="tr-video-url" maxlength="500" placeholder="YouTube or Vimeo link (can be unlisted)">
+                            <div class="form-hint">Or upload a file (MP4, WebM or MOV, up to 200 MB). An uploaded video plays instead of the link.</div>
+                            <div class="d-flex gap-2 align-items-center mt-2 flex-wrap">
+                                <input type="file" class="form-control" id="tr-video-file" accept="video/mp4,video/webm,video/quicktime" style="max-width:340px">
+                                <span class="small text-secondary" id="tr-video-state"></span>
+                                <button type="button" class="btn btn-sm btn-ghost-danger d-none" id="tr-video-remove">Remove uploaded video</button>
+                            </div>
+                        </div>
+                        <div class="col-12"><label class="form-label" for="tr-notes">Notes under the video (optional)</label><textarea class="form-control" id="tr-notes" rows="4"></textarea></div>
+                        <div class="col-12">
+                            <div class="d-flex align-items-center mb-2"><label class="form-label mb-0">Quiz</label><button type="button" class="btn btn-sm ms-auto" id="tr-add-q">Add question</button></div>
+                            <div class="form-hint mb-2">One answer per line; tick the right one. Agents get their score and which questions they got right, never the answers.</div>
+                            <div id="tr-questions"></div>
+                        </div>
+                        <div class="col-12"><label class="form-check"><input class="form-check-input" type="checkbox" id="tr-published"><span class="form-check-label">Published (agents can see it; needs a video)</span></label></div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-ghost-danger me-auto d-none" id="tr-delete">Delete module</button>
+                    <button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-primary" id="tr-save">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Announcement -->
     <div class="modal modal-blur fade" id="modal-announce" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title">Send an announcement to agents</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-header"><h5 class="modal-title" id="an-modal-title">New announcement to agents</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
                     <label class="form-label required" for="an-title">Title</label>
                     <input class="form-control mb-3" id="an-title" maxlength="120">
                     <label class="form-label required" for="an-message">Message</label>
-                    <textarea class="form-control mb-3" id="an-message" rows="5" maxlength="2000"></textarea>
+                    <div class="mb-3"><textarea class="form-control" id="an-message" rows="6"></textarea>
+                    <div class="form-hint">Bold, lists, headings and clickable links are kept, in the portal and in the email.</div></div>
                     <label class="form-label" for="an-territory">Only agents in this territory (optional)</label>
                     <input class="form-control mb-3" id="an-territory" placeholder="e.g. Lekki">
                     <label class="form-check"><input class="form-check-input" type="checkbox" id="an-email" checked><span class="form-check-label">Also send it by email</span></label>
-                    <div class="form-hint">Active agents get it in the agent portal and as a push notification.</div>
+                    <label class="form-label mt-3">When</label>
+                    <div class="form-selectgroup">
+                        <label class="form-selectgroup-item"><input type="radio" name="an-when" value="now" class="form-selectgroup-input" checked><span class="form-selectgroup-label">Send now</span></label>
+                        <label class="form-selectgroup-item"><input type="radio" name="an-when" value="later" class="form-selectgroup-input"><span class="form-selectgroup-label">Schedule</span></label>
+                    </div>
+                    <input type="datetime-local" class="form-control mt-2 d-none" id="an-at">
+                    <div class="form-hint">Active agents get it in the agent portal (News) and as a push notification. You can schedule several in advance.</div>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">Cancel</button>
@@ -409,6 +489,8 @@
     <script src="assets/js/api-utils/rbac.js"></script>
     <script src="assets/js/api-utils/agents.js"></script>
     <script src="./assets/js/tabler.min.js"></script>
+    <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+    <script src="assets/js/rich-text-editor.js"></script>
     <script src="assets/js/agents-page.js"></script>
     <script src="assets/js/pwa.js" defer></script>
 </body>
