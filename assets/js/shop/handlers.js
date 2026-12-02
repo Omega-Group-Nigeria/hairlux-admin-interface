@@ -721,6 +721,7 @@ function paymentHtml(o) {
     var BAL = { WALLET: "Wallet", TRANSFER: "Bank transfer", CASH: "Cash", POS: "POS", COURIER: "Fez rider (cash on delivery)" };
     var rows =
         '<div class="d-flex justify-content-between"><span>Method</span><span>' + (pod ? "Pay on Delivery" : "Wallet") + (o.channel === "web" ? ' <span class="badge bg-secondary-lt">Web</span>' : "") + '</span></div>' +
+        (o.podHandlingFee > 0 ? '<div class="d-flex justify-content-between"><span>Pay on Delivery handling fee</span><span>' + Shop.formatMoney(o.podHandlingFee) + '</span></div>' : "") +
         '<div class="d-flex justify-content-between"><span>Received</span><span>' + Shop.formatMoney(o.amountPaid) + '</span></div>' +
         (o.refundedAmount > 0 ? '<div class="d-flex justify-content-between"><span>Refunded</span><span>' + Shop.formatMoney(o.refundedAmount) + '</span></div>' : "") +
         (pod ? '<div class="d-flex justify-content-between fw-semibold"><span>Balance due</span><span class="' + (o.balanceDue > 0 ? "text-warning" : "") + '">' + Shop.formatMoney(o.balanceDue) + '</span></div>' : "") +

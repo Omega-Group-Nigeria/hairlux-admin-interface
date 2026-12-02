@@ -31,6 +31,10 @@
         $('s-commission').value = s.defaultCommissionPercent;
         $('s-pod').checked = s.payOnDeliveryEnabled;
         $('s-pod-percent').value = s.payOnDeliveryDownpaymentPercent;
+        var fee = s.podHandlingFeePercent || {};
+        $('s-fee-fez').value = fee.FEZ != null ? fee.FEZ : 0;
+        $('s-fee-region').value = fee.REGION != null ? fee.REGION : 0;
+        $('s-fee-gig').value = fee.GIG != null ? fee.GIG : 0;
         $('s-rc-name').value = s.receivingCenterName || '';
         $('s-rc-address').value = s.receivingCenterAddress || '';
         $('s-rc-phone').value = s.receivingCenterPhone || '';
@@ -73,6 +77,9 @@
                 defaultCommissionPercent: Number($('s-commission').value),
                 payOnDeliveryEnabled: $('s-pod').checked,
                 payOnDeliveryDownpaymentPercent: Number($('s-pod-percent').value),
+                fezPodHandlingFeePercent: Number($('s-fee-fez').value) || 0,
+                regionPodHandlingFeePercent: Number($('s-fee-region').value) || 0,
+                gigPodHandlingFeePercent: Number($('s-fee-gig').value) || 0,
                 receivingCenterName: $('s-rc-name').value.trim(),
                 receivingCenterAddress: $('s-rc-address').value.trim() || null,
                 receivingCenterPhone: $('s-rc-phone').value.trim() || null,
