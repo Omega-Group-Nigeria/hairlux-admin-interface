@@ -851,10 +851,19 @@ function wireFez(o) {
         try {
             var t = await Api.fezTrack(o.id);
             var h = t.history || [];
-            box.innerHTML = h.length ? '<ul class="list-unstyled mb-0">' + h.map(function (x) {
+            // Fez's own record of the order: cash on delivery, its charge, delivery date.
+            var d = t.details;
+            var facts = d ? '<div class="mb-2 small">' +
+                '<div>Cash on delivery: ' + (d.isCod ? '<strong>' + Shop.formatMoney(d.codAmount || 0) + '</strong> collected by the rider' : 'no') + '</div>' +
+                (d.cost !== null && d.cost !== undefined ? '<div>Fez charge: ' + Shop.formatMoney(d.cost) + '</div>' : '') +
+                (d.deliveryDate ? '<div>Delivered (Fez): ' + esc(d.deliveryDate) + '</div>' : '') +
+                (o.courierCollects && (!d.isCod || Math.abs((d.codAmount || 0) - o.courierCollects) >= 0.01)
+                    ? '<div class="text-danger">Fez\'s record does not match the ' + Shop.formatMoney(o.courierCollects) + ' it was asked to collect. Check with Fez before the rider goes out.</div>' : '') +
+                '</div>' : '';
+            box.innerHTML = facts + (h.length ? '<ul class="list-unstyled mb-0">' + h.map(function (x) {
                 return '<li class="py-1 border-top"><span class="fw-semibold">' + esc(x.status) + '</span>' + (x.at ? ' <span class="text-secondary">' + esc(x.at) + '</span>' : "") +
                     (x.description ? '<div class="text-secondary">' + esc(x.description) + '</div>' : "") + '</li>';
-            }).join("") + '</ul>' : '<div class="text-secondary">No tracking events yet.</div>';
+            }).join("") + '</ul>' : '<div class="text-secondary">No tracking events yet.</div>');
         } catch (e) {
             box.innerHTML = '<div class="text-danger">' + esc(e.message) + '</div>';
         } finally {
