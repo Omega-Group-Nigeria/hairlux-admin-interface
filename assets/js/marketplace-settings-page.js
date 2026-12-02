@@ -47,6 +47,12 @@
         $('s-fez-badge').innerHTML = !s.fezConfigured
             ? '<span class="badge bg-danger-lt">Fez login not set on the server</span>'
             : (s.fezSandbox ? '<span class="badge bg-warning-lt">Sandbox</span>' : '<span class="badge bg-success-lt">Live</span>');
+        $('fez-webhook-status').innerHTML = s.fezWebhookConnected
+            ? '<span class="badge bg-success-lt">Connected ' + esc(new Date(s.fezWebhookRegisteredAt).toLocaleString('en-GB')) + '</span>'
+            : '<span class="badge bg-warning-lt">Not connected</span>';
+        // Only a super admin can register it, and only with the Fez login set up.
+        $('btn-fez-webhook').classList.toggle('d-none', !(RBAC.isSuperAdmin() && s.fezConfigured));
+        $('btn-fez-webhook').textContent = s.fezWebhookConnected ? 'Connect again' : 'Connect status updates';
         $('s-payout-mode').value = s.payoutMode;
         $('s-payout-method').value = s.payoutMethod;
         $('s-hold-days').value = s.payoutHoldDays;
@@ -126,6 +132,19 @@
         if (_canEdit) $('btn-save').classList.remove('d-none');
         $('s-pod').addEventListener('change', syncDelivery);
         $('btn-save').addEventListener('click', save);
+        $('btn-fez-webhook').addEventListener('click', async function () {
+            var btn = this;
+            btn.disabled = true;
+            try {
+                var r = await Marketplace.connectFezWebhook();
+                alertBox('Fez will now send status updates to ' + r.url + '.', 'success');
+                fill(await Marketplace.getSettings());
+            } catch (e) {
+                alertBox(e.message, 'danger');
+            } finally {
+                btn.disabled = false;
+            }
+        });
         $('cat-tbody').addEventListener('click', function (e) {
             var b = e.target.closest('[data-save-cat]');
             if (b) saveCategory(b.dataset.saveCat, b);

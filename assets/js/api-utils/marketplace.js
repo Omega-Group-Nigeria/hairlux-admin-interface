@@ -37,6 +37,8 @@ const Marketplace = (function () {
         summary: () => apiFetch(base + '/summary'),
         getSettings: () => apiFetch(base + '/settings'),
         saveSettings: (payload) => apiFetch(base + '/settings', jsonBody('PUT', payload)),
+        // Registers this API's webhook with Fez so delivered orders update straight away (super admin).
+        connectFezWebhook: () => apiFetch('/admin/shop/fez/webhook', jsonBody('POST', {})),
 
         listVendors: (params) => apiFetch(base + '/vendors' + qs(params)),
         getVendor: (id) => apiFetch(`${base}/vendors/${id}`),
