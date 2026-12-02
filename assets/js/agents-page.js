@@ -16,7 +16,7 @@
         withdrawals: 'agents:approve_withdrawals',
         settings: 'agents:manage_settings',
     };
-    var TABS = ['overview', 'agents', 'earnings', 'withdrawals', 'customers', 'reports', 'alerts', 'settings'];
+    var TABS = ['overview', 'agents', 'earnings', 'withdrawals', 'customers', 'reports', 'training', 'announcements', 'alerts', 'settings'];
     var AGENT = {
         PENDING: { label: 'Applied', cls: 'bg-yellow-lt' },
         APPROVED: { label: 'Approved, terms not accepted', cls: 'bg-azure-lt' },
@@ -193,6 +193,16 @@
     }
 
     document.addEventListener('click', function (e) {
+        var idc = e.target.closest('[data-agent-idcard]');
+        if (idc) {
+            e.preventDefault();
+            var win = window.open('', '_blank');
+            Agents.idCard(idc.dataset.agentIdcard).then(function (blob) {
+                var url = URL.createObjectURL(blob);
+                if (win) win.location = url; else location.href = url;
+            }).catch(function (err) { if (win) win.close(); alert(err.message); });
+            return;
+        }
         var t = e.target.closest('[data-agent-change-approve],[data-agent-change-reject]');
         if (t) { e.preventDefault(); decideChange(t); return; }
         var o = e.target.closest('#ov-changes [data-open-agent]');
@@ -329,7 +339,8 @@
         }
         var cc = a.customers || {};
         html += '<div class="mb-3 small">Customers credited: <strong>' + num((cc.REGISTERED || 0) + (cc.QUALIFIED || 0)) + '</strong> (' + num(cc.QUALIFIED || 0) + ' with a counted paid booking' + (cc.DISQUALIFIED ? ', ' + num(cc.DISQUALIFIED) + ' ruled out' : '') + '). ' +
-            '<a href="#" data-agent-customers="' + esc(a.id) + '">See customers</a> · <a href="#" data-agent-withdrawals="' + esc(a.id) + '">See withdrawals</a></div>';
+            '<a href="#" data-agent-customers="' + esc(a.id) + '">See customers</a> · <a href="#" data-agent-withdrawals="' + esc(a.id) + '">See withdrawals</a>' +
+            (['APPROVED', 'ACTIVE', 'SUSPENDED'].indexOf(a.status) >= 0 ? ' · <a href="#" data-agent-idcard="' + esc(a.id) + '">ID card</a>' : '') + '</div>';
         if (RBAC.can(P.earnings) && ['APPROVED', 'ACTIVE', 'SUSPENDED'].indexOf(a.status) >= 0) {
             html += '<div class="card card-sm mb-3"><div class="card-body"><div class="subheader mb-2">Add an incentive or adjustment</div><div class="row g-2">' +
                 '<div class="col-sm-3"><select class="form-select" id="cr-type"><option value="INCENTIVE">Incentive</option><option value="ADJUSTMENT">Adjustment (+/-)</option></select></div>' +
@@ -464,6 +475,7 @@
                 return '<tr><td>' + agentCell(w.agent) + '</td><td class="text-end fw-semibold">' + ngn(w.amount) + '</td><td class="text-end text-secondary">' + ngn(w.fee) + '</td><td class="text-end">' + ngn(w.netAmount) + '</td>' +
                     '<td class="small">' + esc(w.bankName || '') + ' ' + esc(w.accountNumber) + '<div class="text-secondary">' + esc(w.accountName) + '</div></td>' +
                     '<td>' + badge(WD, w.status) + '<div class="small text-secondary">' + (w.method === 'MANUAL' ? 'Manual' : 'Paystack') + '</div>' +
+                    ((w.status === 'PENDING' || w.status === 'APPROVED') && w.payableAt ? '<div class="small ' + (new Date(w.payableAt) > new Date() ? 'text-warning' : 'text-success') + '">Pay from ' + fmtDateTime(w.payableAt) + '</div>' : '') +
                     (w.failureReason ? '<div class="small text-danger">' + esc(w.failureReason) + '</div>' : '') + (w.rejectedReason ? '<div class="small text-secondary">' + esc(w.rejectedReason) + '</div>' : '') +
                     (w.manualReference ? '<div class="small text-secondary">Ref ' + esc(w.manualReference) + '</div>' : '') + '</td>' +
                     '<td class="small text-secondary">' + fmtDateTime(w.paidAt || w.failedAt || w.approvedAt || w.createdAt) + '<div>' + esc(w.reference) + '</div></td>' +
@@ -769,8 +781,8 @@
     // ------------------------------------------------------------- settings
 
     var NUM_FIELDS = ['targetEngagements', 'targetLeads', 'targetRegistrations', 'targetPaidBookings', 'targetMonthlyPaidBookings', 'qualifyRegistrations', 'qualifyPaidBookings',
-        'dailyEarningAmount', 'earningHoldHours', 'extraBookingReward', 'qualifyWithinDays', 'leadMatchDays', 'minWithdrawal', 'withdrawalFee', 'withdrawalIntervalDays'];
-    var BOOL_FIELDS = ['acceptingApplications', 'earningsNeedApproval', 'dailyEarningsAfterMonthlyTarget', 'autoApproveWithdrawals'];
+        'dailyEarningAmount', 'earningHoldHours', 'extraBookingReward', 'qualifyWithinDays', 'leadMatchDays', 'minWithdrawal', 'withdrawalFee', 'withdrawalIntervalDays', 'payoutDelayHours'];
+    var BOOL_FIELDS = ['acceptingApplications', 'earningsNeedApproval', 'dailyEarningsAfterMonthlyTarget'];
     var SELECT_FIELDS = ['bookingRule', 'payoutMethod'];
 
     function levelRow(l) {
@@ -784,13 +796,15 @@
         NUM_FIELDS.forEach(function (k) { $('s-' + k).value = s[k]; });
         BOOL_FIELDS.forEach(function (k) { $('s-' + k).checked = !!s[k]; });
         SELECT_FIELDS.forEach(function (k) { $('s-' + k).value = s[k]; });
+        $('s-autoApproveWithdrawals').value = s.autoApproveWithdrawals ? 'true' : 'false';
+        $('s-bonusEmailHour').value = s.bonusEmailHour === null || s.bonusEmailHour === undefined ? '' : String(s.bonusEmailHour);
         $('s-termsText').value = s.termsText || '';
         $('s-terms-hint').textContent = 'Version ' + s.termsVersion + '. Changing the terms makes every agent accept them again.';
         $('s-alertEmails').value = (s.alertEmails || []).join(', ');
         $('s-levels').innerHTML = (s.bonusLevels || []).map(levelRow).join('');
-        $('e-note').textContent = 'Each finished day is checked against the qualifying condition: ' + s.qualifyRegistrations + ' verified sign-ups and ' + s.qualifyPaidBookings +
-            ' paid bookings. Qualifying days earn ' + ngn(s.dailyEarningAmount) + ', withdrawable ' + s.earningHoldHours + ' hours after the day ends' +
-            (s.earningsNeedApproval ? ', once approved here.' : '. Approval is switched off in Settings, so they are paid automatically.');
+        $('e-note').textContent = 'Each day agents see a ' + ngn(s.dailyEarningAmount) + ' bonus, locked until they reach ' + s.qualifyRegistrations + ' verified sign-ups and ' + s.qualifyPaidBookings +
+            ' paid bookings that day; it unlocks at once and expires at midnight if not reached' +
+            (s.earningsNeedApproval ? '. Unlocked bonuses wait here for approval before agents can withdraw them.' : '. Approval is switched off in Settings, so unlocked bonuses can be withdrawn straight away.');
     }
 
     async function loadSettings() {
@@ -810,6 +824,8 @@
         });
         BOOL_FIELDS.forEach(function (k) { payload[k] = $('s-' + k).checked; });
         SELECT_FIELDS.forEach(function (k) { payload[k] = $('s-' + k).value; });
+        payload.autoApproveWithdrawals = $('s-autoApproveWithdrawals').value === 'true';
+        payload.bonusEmailHour = $('s-bonusEmailHour').value === '' ? null : Number($('s-bonusEmailHour').value);
         if (payload.dailyEarningAmount > 10000) { $('s-dailyEarningAmount').classList.add('is-invalid'); bad = true; }
         payload.bonusLevels = [];
         document.querySelectorAll('#s-levels tr').forEach(function (tr) {
@@ -821,7 +837,8 @@
         payload.termsText = $('s-termsText').value;
         payload.alertEmails = $('s-alertEmails').value.split(/[,;\s]+/).map(function (x) { return x.trim(); }).filter(Boolean);
         if (bad) { alertBox('Check the highlighted fields.', 'danger'); return; }
-        var termsChanged = (payload.termsText || '').trim() !== ((_settings && _settings.termsText) || '').trim();
+        var words = function (h) { return String(RichTextEditor.toText(h || '')).replace(/\s+/g, ' ').trim(); };
+        var termsChanged = words(payload.termsText) !== words(_settings && _settings.termsText);
         if (termsChanged && !confirm('You changed the agent terms. Every agent will have to accept them again. Save?')) return;
         var btn = $('btn-save-settings');
         btn.disabled = true;
@@ -859,20 +876,244 @@
         finally { btn.disabled = false; }
     }
 
+    // ------------------------------------------------------------- training centre
+
+    var _trRows = [];
+    var _trEdit = null;
+
+    async function loadTraining() {
+        $('tr-list').innerHTML = '<div class="list-group-item text-center text-secondary py-4">Loading...</div>';
+        try {
+            var r = await Agents.training();
+            _trRows = r.data;
+            $('tr-list').innerHTML = r.data.length ? r.data.map(function (m) {
+                var video = m.hasUploadedVideo ? 'Uploaded video' : m.videoUrl ? 'Video link' : '<span class="text-danger">No video</span>';
+                return '<div class="list-group-item"><div class="d-flex justify-content-between gap-2 align-items-start"><div style="min-width:0">' +
+                    '<div class="fw-semibold">' + esc(m.sortOrder) + '. ' + esc(m.title) + '</div>' +
+                    '<div class="small text-secondary">' + video + ' · ' + m.questions.length + ' quiz question' + (m.questions.length === 1 ? '' : 's') + ' · pass ' + m.passMark + '%' +
+                    ' · ' + m.passed + ' of ' + r.activeAgents + ' active agent' + (r.activeAgents === 1 ? '' : 's') + ' completed</div></div>' +
+                    '<span class="badge ' + (m.isPublished ? 'bg-green-lt' : 'bg-secondary-lt') + '">' + (m.isPublished ? 'Published' : 'Draft') + '</span></div>' +
+                    '<div class="btn-list mt-2">' + (RBAC.can(P.manage) ? '<button class="btn btn-sm" data-tr-edit="' + esc(m.id) + '">Edit</button>' : '') +
+                    '<button class="btn btn-sm" data-tr-results="' + esc(m.id) + '">Results</button></div><div class="mt-2" id="tr-res-' + esc(m.id) + '"></div></div>';
+            }).join('') : '<div class="list-group-item text-center text-secondary py-5">No modules yet.</div>';
+        } catch (e) { $('tr-list').innerHTML = '<div class="list-group-item text-danger">' + esc(e.message) + '</div>'; }
+    }
+
+    function questionRow(q) {
+        q = q || { prompt: '', options: ['', ''], answer: 0 };
+        var opts = q.options.map(function (o, j) {
+            return '<div class="input-group input-group-sm mb-1"><span class="input-group-text"><input class="form-check-input m-0" type="radio" title="Right answer" data-q-right' + (q.answer === j ? ' checked' : '') + '></span>' +
+                '<input class="form-control" data-q-opt value="' + esc(o) + '" placeholder="Answer ' + (j + 1) + '"></div>';
+        }).join('');
+        return '<div class="border rounded p-2 mb-2" data-q><div class="d-flex gap-2 mb-2"><input class="form-control form-control-sm" data-q-prompt value="' + esc(q.prompt) + '" placeholder="Question">' +
+            '<button type="button" class="btn btn-sm btn-ghost-danger" data-q-del>Remove</button></div><div data-q-opts>' + opts + '</div>' +
+            '<button type="button" class="btn btn-sm btn-link px-0" data-q-addopt>Add an answer</button></div>';
+    }
+
+    function fixRadios() {
+        document.querySelectorAll('#tr-questions [data-q]').forEach(function (qEl, i) {
+            qEl.querySelectorAll('[data-q-right]').forEach(function (r) { r.name = 'q-right-' + i; });
+        });
+    }
+
+    function videoState(m) {
+        $('tr-video-state').textContent = m && m.hasUploadedVideo ? 'A video is uploaded.' : '';
+        $('tr-video-remove').classList.toggle('d-none', !(m && m.hasUploadedVideo));
+    }
+
+    function openTraining(m) {
+        _trEdit = m || null;
+        $('tr-modal-title').textContent = m ? 'Edit module' : 'Add a training module';
+        $('tr-title').value = m ? m.title : '';
+        $('tr-order').value = m ? m.sortOrder : (_trRows.length ? Math.max.apply(null, _trRows.map(function (x) { return x.sortOrder; })) + 1 : 1);
+        $('tr-pass').value = m ? m.passMark : 70;
+        $('tr-summary').value = m && m.summary ? m.summary : '';
+        $('tr-video-url').value = m && m.videoUrl ? m.videoUrl : '';
+        $('tr-video-file').value = '';
+        $('tr-notes').value = m && m.contentHtml ? m.contentHtml : '';
+        $('tr-published').checked = !!(m && m.isPublished);
+        $('tr-questions').innerHTML = (m ? m.questions : []).map(questionRow).join('');
+        fixRadios();
+        videoState(m);
+        $('tr-delete').classList.toggle('d-none', !m);
+        bootstrap.Modal.getOrCreateInstance($('modal-training')).show();
+    }
+
+    function readQuestions() {
+        var out = [];
+        var bad = null;
+        document.querySelectorAll('#tr-questions [data-q]').forEach(function (qEl, i) {
+            var prompt = qEl.querySelector('[data-q-prompt]').value.trim();
+            var opts = []; var answer = -1;
+            qEl.querySelectorAll('[data-q-opts] .input-group').forEach(function (row) {
+                var v = row.querySelector('[data-q-opt]').value.trim();
+                if (!v) return;
+                if (row.querySelector('[data-q-right]').checked) answer = opts.length;
+                opts.push(v);
+            });
+            if (!prompt && !opts.length) return;
+            if (!prompt || opts.length < 2 || answer < 0) bad = bad || 'Question ' + (i + 1) + ' needs the question, at least 2 answers and the right one ticked.';
+            out.push({ prompt: prompt, options: opts, answer: answer });
+        });
+        if (bad) throw new Error(bad);
+        return out;
+    }
+
+    async function saveTraining() {
+        var payload;
+        try {
+            payload = {
+                title: $('tr-title').value.trim(), summary: $('tr-summary').value.trim(), videoUrl: $('tr-video-url').value.trim(),
+                contentHtml: $('tr-notes').value, sortOrder: Number($('tr-order').value) || 0, passMark: Number($('tr-pass').value) || 70,
+                isPublished: $('tr-published').checked, questions: readQuestions(),
+            };
+            if (payload.title.length < 3) throw new Error('Give the module a title.');
+        } catch (e) { alert(e.message); return; }
+        var file = $('tr-video-file').files[0];
+        if (file && file.size > 200 * 1024 * 1024) { alert('The video must be 200 MB or smaller.'); return; }
+        var btn = $('tr-save');
+        btn.disabled = true;
+        try {
+            // Publishing waits until any new video is uploaded.
+            var wantPublished = payload.isPublished;
+            if (file && !_trEdit) payload.isPublished = false;
+            var m = _trEdit ? await Agents.updateTraining(_trEdit.id, Object.assign({}, payload, file ? { isPublished: _trEdit.isPublished && wantPublished } : {})) : await Agents.createTraining(payload);
+            if (file) {
+                btn.textContent = 'Uploading video...';
+                m = await Agents.uploadTrainingVideo(m.id, file);
+                if (wantPublished && !m.isPublished) m = await Agents.updateTraining(m.id, { title: m.title, isPublished: true });
+            }
+            bootstrap.Modal.getInstance($('modal-training')).hide();
+            alertBox(wantPublished && !m.isPublished ? 'Saved as a draft: add a video to publish it.' : 'Module saved.' + (m.isPublished ? ' Agents can see it.' : ' It is a draft.'));
+            loadTraining();
+        } catch (e) { alert(e.message); }
+        finally { btn.disabled = false; btn.textContent = 'Save'; }
+    }
+
+    async function showResults(id) {
+        var box = $('tr-res-' + id);
+        if (box.innerHTML) { box.innerHTML = ''; return; }
+        box.innerHTML = '<div class="small text-secondary">Loading...</div>';
+        try {
+            var rows = await Agents.trainingResults({ moduleId: id });
+            box.innerHTML = rows.length ? '<div class="table-responsive"><table class="table table-sm mb-0"><thead><tr><th>Agent</th><th>Watched</th><th class="text-end">Attempts</th><th class="text-end">Best</th><th>Completed</th></tr></thead><tbody>' +
+                rows.map(function (r) {
+                    return '<tr><td>' + esc(r.agent.name) + ' <span class="text-secondary small">' + esc(r.agent.agentNumber) + '</span></td><td class="small">' + (r.watchedAt ? fmtDateTime(r.watchedAt) : '-') + '</td>' +
+                        '<td class="text-end">' + r.attempts + '</td><td class="text-end">' + (r.bestScore === null ? '-' : r.bestScore + '%') + '</td><td class="small">' + (r.passedAt ? '<span class="text-success">' + fmtDateTime(r.passedAt) + '</span>' : '-') + '</td></tr>';
+                }).join('') + '</tbody></table></div>' : '<div class="small text-secondary">No agent has opened this module yet.</div>';
+        } catch (e) { box.innerHTML = '<div class="small text-danger">' + esc(e.message) + '</div>'; }
+    }
+
+    function wireTraining() {
+        RichTextEditor.attach('tr-notes', { placeholder: 'Key points, tips, links...' });
+        $('btn-tr-new').classList.toggle('d-none', !RBAC.can(P.manage));
+        $('btn-tr-new').addEventListener('click', function () { openTraining(null); });
+        $('tr-save').addEventListener('click', saveTraining);
+        $('tr-add-q').addEventListener('click', function () { $('tr-questions').insertAdjacentHTML('beforeend', questionRow()); fixRadios(); });
+        $('tr-questions').addEventListener('click', function (e) {
+            var del = e.target.closest('[data-q-del]');
+            if (del) { del.closest('[data-q]').remove(); fixRadios(); return; }
+            var add = e.target.closest('[data-q-addopt]');
+            if (add) {
+                var opts = add.closest('[data-q]').querySelector('[data-q-opts]');
+                if (opts.children.length >= 6) return;
+                opts.insertAdjacentHTML('beforeend', '<div class="input-group input-group-sm mb-1"><span class="input-group-text"><input class="form-check-input m-0" type="radio" title="Right answer" data-q-right></span><input class="form-control" data-q-opt placeholder="Answer ' + (opts.children.length + 1) + '"></div>');
+                fixRadios();
+            }
+        });
+        $('tr-video-remove').addEventListener('click', async function () {
+            if (!_trEdit || !confirm('Remove the uploaded video?')) return;
+            try { _trEdit = await Agents.removeTrainingVideo(_trEdit.id); videoState(_trEdit); loadTraining(); } catch (e) { alert(e.message); }
+        });
+        $('tr-delete').addEventListener('click', async function () {
+            if (!_trEdit || !confirm('Delete this module, its video and every agent\'s results for it?')) return;
+            try { await Agents.deleteTraining(_trEdit.id); bootstrap.Modal.getInstance($('modal-training')).hide(); alertBox('Module deleted.'); loadTraining(); } catch (e) { alert(e.message); }
+        });
+        $('tr-list').addEventListener('click', function (e) {
+            var ed = e.target.closest('[data-tr-edit]');
+            if (ed) { openTraining(_trRows.find(function (m) { return m.id === ed.dataset.trEdit; })); return; }
+            var rs = e.target.closest('[data-tr-results]');
+            if (rs) showResults(rs.dataset.trResults);
+        });
+    }
+
+    // ------------------------------------------------------------- announcements
+
+    var _annEditId = null;
+    var _annStatus = '';
+    var ANN = {
+        SCHEDULED: { label: 'Scheduled', cls: 'bg-blue-lt' },
+        PUBLISHED: { label: 'Sent', cls: 'bg-green-lt' },
+        CANCELLED: { label: 'Cancelled', cls: 'bg-secondary-lt' },
+    };
+    function annWhen() { return document.querySelector('input[name="an-when"]:checked').value; }
+    function localInput(d) { return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); }
+
+    function openAnnouncement(a) {
+        _annEditId = a ? a.id : null;
+        $('an-modal-title').textContent = a ? 'Change the scheduled announcement' : 'New announcement to agents';
+        $('an-title').value = a ? a.title : '';
+        $('an-message').value = a ? a.bodyHtml : '';
+        $('an-territory').value = a && a.territory ? a.territory : '';
+        $('an-email').checked = a ? a.sendEmail : true;
+        var later = !!a;
+        document.querySelector('input[name="an-when"][value="' + (later ? 'later' : 'now') + '"]').checked = true;
+        $('an-at').classList.toggle('d-none', !later);
+        var d = a ? new Date(a.publishAt) : new Date(Date.now() + 3600000);
+        if (!a) d.setMinutes(0, 0, 0);
+        $('an-at').value = localInput(d);
+        $('btn-announce-send').textContent = later ? 'Schedule' : 'Send now';
+        ['an-title', 'an-message'].forEach(function (id) { $(id).classList.remove('is-invalid'); });
+        bootstrap.Modal.getOrCreateInstance($('modal-announce')).show();
+    }
+
     async function sendAnnouncement() {
         var title = $('an-title').value.trim();
-        var message = $('an-message').value.trim();
+        var body = $('an-message').value;
+        var text = RichTextEditor.toText ? RichTextEditor.toText(body) : body.replace(/<[^>]*>/g, '');
         if (title.length < 3) { $('an-title').classList.add('is-invalid'); return; }
-        if (message.length < 3) { $('an-message').classList.add('is-invalid'); return; }
+        if (!String(text).trim()) { $('an-message').classList.add('is-invalid'); alert('Write the announcement.'); return; }
+        var payload = { title: title, body: body, territory: $('an-territory').value.trim() || undefined, email: $('an-email').checked };
+        if (annWhen() === 'later') {
+            var at = new Date($('an-at').value);
+            if (isNaN(at.getTime()) || at.getTime() < Date.now() + 60000) { alert('Choose a time at least a minute from now, or send it now.'); return; }
+            payload.publishAt = at.toISOString();
+        }
         var btn = $('btn-announce-send');
         btn.disabled = true;
         try {
-            var r = await Agents.announce({ title: title, message: message, territory: $('an-territory').value.trim() || undefined, email: $('an-email').checked });
+            var r = _annEditId ? await Agents.updateAnnouncement(_annEditId, payload) : await Agents.announce(payload);
             bootstrap.Modal.getInstance($('modal-announce')).hide();
-            $('an-title').value = ''; $('an-message').value = ''; $('an-territory').value = ''; $('an-email').checked = true;
-            alertBox('Announcement sent to ' + r.sent + ' agent' + (r.sent === 1 ? '' : 's') + (typeof r.emailed === 'number' ? ', ' + r.emailed + ' by email' : '') + '.');
+            alertBox(r.status === 'SCHEDULED'
+                ? 'Announcement scheduled for ' + fmtDateTime(r.publishAt) + '.'
+                : 'Announcement sent to ' + r.recipients + ' agent' + (r.recipients === 1 ? '' : 's') + (r.sendEmail ? ', ' + r.emailed + ' by email' : '') + '.');
+            if (_tab === 'announcements') loadAnnouncements(); else switchTab('announcements');
         } catch (e) { alert(e.message); }
         finally { btn.disabled = false; }
+    }
+
+    var _annRows = [];
+    async function loadAnnouncements() {
+        $('ann-list').innerHTML = '<div class="list-group-item text-center text-secondary py-4">Loading...</div>';
+        try {
+            var r = await Agents.announcements({ status: _annStatus || undefined, limit: 50 });
+            _annRows = r.data;
+            setCount('tab-ann', r.meta.scheduled || 0);
+            var canManage = RBAC.can(P.manage);
+            $('ann-list').innerHTML = r.data.length ? r.data.map(function (a) {
+                var st = ANN[a.status] || { label: a.status, cls: '' };
+                var meta = a.status === 'PUBLISHED'
+                    ? 'Sent ' + fmtDateTime(a.publishedAt) + ' to ' + a.recipients + ' agent' + (a.recipients === 1 ? '' : 's') + (a.sendEmail ? ' (' + a.emailed + ' by email)' : '')
+                    : a.status === 'SCHEDULED' ? 'Goes out ' + fmtDateTime(a.publishAt) : 'Cancelled ' + fmtDateTime(a.cancelledAt);
+                var actions = a.status === 'SCHEDULED' && canManage
+                    ? '<div class="btn-list mt-2"><button class="btn btn-sm" data-ann-edit="' + esc(a.id) + '">Edit</button><button class="btn btn-sm btn-outline-primary" data-ann-now="' + esc(a.id) + '">Send now</button><button class="btn btn-sm btn-outline-danger" data-ann-cancel="' + esc(a.id) + '">Cancel</button></div>'
+                    : '';
+                return '<div class="list-group-item"><div class="d-flex justify-content-between gap-2"><div style="min-width:0"><div class="fw-semibold">' + esc(a.title) + '</div>' +
+                    '<div class="small text-secondary">' + esc(meta) + (a.territory ? ' · ' + esc(a.territory) + ' only' : ' · all agents') + (a.createdBy ? ' · by ' + esc(a.createdBy) : '') + '</div></div>' +
+                    '<span class="badge ' + st.cls + ' align-self-start">' + esc(st.label) + '</span></div>' +
+                    '<details class="mt-1"><summary class="small text-secondary" style="cursor:pointer">Show message</summary><div class="mt-2 small">' + a.bodyHtml + '</div></details>' + actions + '</div>';
+            }).join('') : '<div class="list-group-item text-center text-secondary py-5">No announcements here yet.</div>';
+        } catch (e) { $('ann-list').innerHTML = '<div class="list-group-item text-danger">' + esc(e.message) + '</div>'; }
     }
 
     // ------------------------------------------------------------- wiring
@@ -892,6 +1133,8 @@
         else if (_tab === 'withdrawals') loadWithdrawals();
         else if (_tab === 'customers') loadCustomers();
         else if (_tab === 'alerts') loadAlerts();
+        else if (_tab === 'announcements') loadAnnouncements();
+        else if (_tab === 'training') loadTraining();
         else if (_tab === 'settings') loadSettings();
     }
 
@@ -936,8 +1179,40 @@
         $('btn-xlsx').addEventListener('click', downloadExcel);
         $('btn-pdf').addEventListener('click', downloadPdf);
         $('btn-prompt-ok').addEventListener('click', promptOk);
-        $('btn-announce').addEventListener('click', function () { bootstrap.Modal.getOrCreateInstance($('modal-announce')).show(); });
+        RichTextEditor.attach('an-message', { placeholder: 'Write the announcement...' });
+        wireTraining();
+        RichTextEditor.attach('s-termsText', { placeholder: 'The terms agents read and accept before they start' });
+        $('btn-announce').addEventListener('click', function () { openAnnouncement(null); });
+        $('btn-ann-new').classList.toggle('d-none', !RBAC.can(P.manage));
+        $('btn-ann-new').addEventListener('click', function () { openAnnouncement(null); });
         $('btn-announce-send').addEventListener('click', sendAnnouncement);
+        document.querySelectorAll('input[name="an-when"]').forEach(function (r) {
+            r.addEventListener('change', function () {
+                var later = annWhen() === 'later';
+                $('an-at').classList.toggle('d-none', !later);
+                $('btn-announce-send').textContent = later ? 'Schedule' : 'Send now';
+            });
+        });
+        document.querySelectorAll('#ann-status [data-ann-status]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                document.querySelectorAll('#ann-status [data-ann-status]').forEach(function (x) { x.classList.toggle('active', x === b); });
+                _annStatus = b.dataset.annStatus;
+                loadAnnouncements();
+            });
+        });
+        $('ann-list').addEventListener('click', async function (e) {
+            var ed = e.target.closest('[data-ann-edit]');
+            if (ed) { openAnnouncement(_annRows.find(function (a) { return a.id === ed.dataset.annEdit; })); return; }
+            var now = e.target.closest('[data-ann-now]');
+            var cancel = e.target.closest('[data-ann-cancel]');
+            if (!now && !cancel) return;
+            if (!confirm(now ? 'Send this announcement now?' : 'Cancel this scheduled announcement?')) return;
+            try {
+                if (now) { var r = await Agents.sendAnnouncementNow(now.dataset.annNow); alertBox('Sent to ' + r.recipients + ' agent' + (r.recipients === 1 ? '' : 's') + '.'); }
+                else { await Agents.cancelAnnouncement(cancel.dataset.annCancel); alertBox('Announcement cancelled.'); }
+                loadAnnouncements();
+            } catch (err) { alert(err.message); }
+        });
         $('btn-assign').addEventListener('click', assignCustomer);
         $('s-form').addEventListener('submit', saveSettings);
         $('btn-add-level').addEventListener('click', function () { $('s-levels').insertAdjacentHTML('beforeend', levelRow(null)); });
