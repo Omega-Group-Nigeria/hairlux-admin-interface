@@ -31,6 +31,10 @@
         $('s-commission').value = s.defaultCommissionPercent;
         $('s-pod').checked = s.payOnDeliveryEnabled;
         $('s-pod-percent').value = s.payOnDeliveryDownpaymentPercent;
+        var fee = s.podHandlingFeePercent || {};
+        $('s-fee-fez').value = fee.FEZ != null ? fee.FEZ : 0;
+        $('s-fee-region').value = fee.REGION != null ? fee.REGION : 0;
+        $('s-fee-gig').value = fee.GIG != null ? fee.GIG : 0;
         $('s-rc-name').value = s.receivingCenterName || '';
         $('s-rc-address').value = s.receivingCenterAddress || '';
         $('s-rc-phone').value = s.receivingCenterPhone || '';
@@ -47,6 +51,12 @@
         $('s-fez-badge').innerHTML = !s.fezConfigured
             ? '<span class="badge bg-danger-lt">Fez login not set on the server</span>'
             : (s.fezSandbox ? '<span class="badge bg-warning-lt">Sandbox</span>' : '<span class="badge bg-success-lt">Live</span>');
+        $('fez-webhook-status').innerHTML = s.fezWebhookConnected
+            ? '<span class="badge bg-success-lt">Connected ' + esc(new Date(s.fezWebhookRegisteredAt).toLocaleString('en-GB')) + '</span>'
+            : '<span class="badge bg-warning-lt">Not connected</span>';
+        // Only a super admin can register it, and only with the Fez login set up.
+        $('btn-fez-webhook').classList.toggle('d-none', !(RBAC.isSuperAdmin() && s.fezConfigured));
+        $('btn-fez-webhook').textContent = s.fezWebhookConnected ? 'Connect again' : 'Connect status updates';
         $('s-payout-mode').value = s.payoutMode;
         $('s-payout-method').value = s.payoutMethod;
         $('s-hold-days').value = s.payoutHoldDays;
@@ -67,6 +77,9 @@
                 defaultCommissionPercent: Number($('s-commission').value),
                 payOnDeliveryEnabled: $('s-pod').checked,
                 payOnDeliveryDownpaymentPercent: Number($('s-pod-percent').value),
+                fezPodHandlingFeePercent: Number($('s-fee-fez').value) || 0,
+                regionPodHandlingFeePercent: Number($('s-fee-region').value) || 0,
+                gigPodHandlingFeePercent: Number($('s-fee-gig').value) || 0,
                 receivingCenterName: $('s-rc-name').value.trim(),
                 receivingCenterAddress: $('s-rc-address').value.trim() || null,
                 receivingCenterPhone: $('s-rc-phone').value.trim() || null,
@@ -126,6 +139,19 @@
         if (_canEdit) $('btn-save').classList.remove('d-none');
         $('s-pod').addEventListener('change', syncDelivery);
         $('btn-save').addEventListener('click', save);
+        $('btn-fez-webhook').addEventListener('click', async function () {
+            var btn = this;
+            btn.disabled = true;
+            try {
+                var r = await Marketplace.connectFezWebhook();
+                alertBox('Fez will now send status updates to ' + r.url + '.', 'success');
+                fill(await Marketplace.getSettings());
+            } catch (e) {
+                alertBox(e.message, 'danger');
+            } finally {
+                btn.disabled = false;
+            }
+        });
         $('cat-tbody').addEventListener('click', function (e) {
             var b = e.target.closest('[data-save-cat]');
             if (b) saveCategory(b.dataset.saveCat, b);
