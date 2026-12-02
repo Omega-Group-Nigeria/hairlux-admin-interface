@@ -718,15 +718,19 @@ async function loadOrders(opts) {
 /** Marketplace Phase 2: how the order is paid, and any Pay on Delivery balance. */
 function paymentHtml(o) {
     var pod = o.paymentMethod === "PAY_ON_DELIVERY";
-    var BAL = { WALLET: "Wallet", TRANSFER: "Bank transfer", CASH: "Cash", POS: "POS" };
+    var BAL = { WALLET: "Wallet", TRANSFER: "Bank transfer", CASH: "Cash", POS: "POS", COURIER: "Fez rider (cash on delivery)" };
     var rows =
         '<div class="d-flex justify-content-between"><span>Method</span><span>' + (pod ? "Pay on Delivery" : "Wallet") + (o.channel === "web" ? ' <span class="badge bg-secondary-lt">Web</span>' : "") + '</span></div>' +
+        (o.podHandlingFee > 0 ? '<div class="d-flex justify-content-between"><span>Pay on Delivery handling fee</span><span>' + Shop.formatMoney(o.podHandlingFee) + '</span></div>' : "") +
         '<div class="d-flex justify-content-between"><span>Received</span><span>' + Shop.formatMoney(o.amountPaid) + '</span></div>' +
         (o.refundedAmount > 0 ? '<div class="d-flex justify-content-between"><span>Refunded</span><span>' + Shop.formatMoney(o.refundedAmount) + '</span></div>' : "") +
         (pod ? '<div class="d-flex justify-content-between fw-semibold"><span>Balance due</span><span class="' + (o.balanceDue > 0 ? "text-warning" : "") + '">' + Shop.formatMoney(o.balanceDue) + '</span></div>' : "") +
         (o.balancePaidAt ? '<div class="text-secondary mt-1">Balance paid ' + Shop.formatDateTime(o.balancePaidAt) + ' by ' + esc(BAL[o.balancePaymentMethod] || o.balancePaymentMethod || "-") + (o.balanceReference ? " (" + esc(o.balanceReference) + ")" : "") + '</div>' : "");
     var form = "";
-    if (pod && o.balanceDue > 0 && o.status !== "CANCELLED" && RBAC.can(Shop.PERMISSIONS.RECORD_PAYMENTS)) {
+    if (pod && o.balanceDue > 0 && o.courierCollects && o.status !== "CANCELLED") {
+        form = '<div class="mt-3 p-2 rounded bg-azure-lt small">Booked with Fez as cash on delivery: the rider collects ' + Shop.formatMoney(o.courierCollects) +
+            '. It is recorded as paid when Fez marks the order delivered, and Fez pays it to Hairlux.</div>';
+    } else if (pod && o.balanceDue > 0 && o.status !== "CANCELLED" && RBAC.can(Shop.PERMISSIONS.RECORD_PAYMENTS)) {
         form = '<div class="mt-3 p-2 rounded bg-warning-lt"><div class="small mb-2">The customer\'s delivery code is released once the balance is paid. If they paid Hairlux outside the wallet, record it here.</div>' +
             '<div class="row g-2"><div class="col-5"><select class="form-select form-select-sm" id="bal-method"><option value="TRANSFER">Bank transfer</option><option value="CASH">Cash</option><option value="POS">POS</option></select></div>' +
             '<div class="col-7"><input class="form-control form-control-sm" id="bal-ref" maxlength="120" placeholder="Reference or receipt no."></div></div>' +
@@ -848,10 +852,19 @@ function wireFez(o) {
         try {
             var t = await Api.fezTrack(o.id);
             var h = t.history || [];
-            box.innerHTML = h.length ? '<ul class="list-unstyled mb-0">' + h.map(function (x) {
+            // Fez's own record of the order: cash on delivery, its charge, delivery date.
+            var d = t.details;
+            var facts = d ? '<div class="mb-2 small">' +
+                '<div>Cash on delivery: ' + (d.isCod ? '<strong>' + Shop.formatMoney(d.codAmount || 0) + '</strong> collected by the rider' : 'no') + '</div>' +
+                (d.cost !== null && d.cost !== undefined ? '<div>Fez charge: ' + Shop.formatMoney(d.cost) + '</div>' : '') +
+                (d.deliveryDate ? '<div>Delivered (Fez): ' + esc(d.deliveryDate) + '</div>' : '') +
+                (o.courierCollects && (!d.isCod || Math.abs((d.codAmount || 0) - o.courierCollects) >= 0.01)
+                    ? '<div class="text-danger">Fez\'s record does not match the ' + Shop.formatMoney(o.courierCollects) + ' it was asked to collect. Check with Fez before the rider goes out.</div>' : '') +
+                '</div>' : '';
+            box.innerHTML = facts + (h.length ? '<ul class="list-unstyled mb-0">' + h.map(function (x) {
                 return '<li class="py-1 border-top"><span class="fw-semibold">' + esc(x.status) + '</span>' + (x.at ? ' <span class="text-secondary">' + esc(x.at) + '</span>' : "") +
                     (x.description ? '<div class="text-secondary">' + esc(x.description) + '</div>' : "") + '</li>';
-            }).join("") + '</ul>' : '<div class="text-secondary">No tracking events yet.</div>';
+            }).join("") + '</ul>' : '<div class="text-secondary">No tracking events yet.</div>');
         } catch (e) {
             box.innerHTML = '<div class="text-danger">' + esc(e.message) + '</div>';
         } finally {
