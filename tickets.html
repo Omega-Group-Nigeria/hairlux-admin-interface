@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Event Tickets</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <link href="https://cdn.quilljs.com/1.3.7/quill.snow.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+
+
+
+        <div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="row g-2 align-items-center">
+                        <div class="col">
+                            <div class="page-pretitle">Event Tickets</div>
+                            <h2 class="page-title">Movies, sports &amp; events</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="page-body">
+                <div class="container-xl">
+                    <div id="page-alert"></div>
+                    <div class="card">
+                        <div class="card-header">
+                            <ul class="nav nav-tabs card-header-tabs" id="tabs">
+                                <li class="nav-item"><a class="nav-link" href="#events" data-tab="events">Events</a></li>
+                                <li class="nav-item"><a class="nav-link" href="#orders" data-tab="orders">Ticket orders</a></li>
+                                <li class="nav-item"><a class="nav-link" href="#checkin" data-tab="checkin">Door check-in</a></li>
+                            </ul>
+                        </div>
+                        <div class="card-body">
+                            <!-- Events -->
+                            <div data-pane="events" hidden>
+                                <div id="events-list-view">
+                                    <div class="d-flex flex-wrap gap-2 mb-3">
+                                        <input class="form-control" id="ev-search" type="search" placeholder="Search title or venue" style="max-width:260px">
+                                        <select class="form-select" id="ev-status" style="max-width:180px">
+                                            <option value="">All events</option>
+                                            <option value="PUBLISHED">On sale</option>
+                                            <option value="DRAFT">Drafts</option>
+                                            <option value="CANCELLED">Cancelled</option>
+                                        </select>
+                                        <button class="btn btn-primary ms-auto d-none" id="btn-new-event">New event</button>
+                                    </div>
+                                    <div class="table-responsive">
+                                        <table class="table table-vcenter card-table">
+                                            <thead><tr><th>Event</th><th>Next showtime</th><th class="text-end">Sold</th><th class="text-end">Revenue</th><th>Status</th><th></th></tr></thead>
+                                            <tbody id="ev-tbody"><tr><td colspan="6" class="text-center text-secondary py-4">Loading...</td></tr></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div id="event-view" hidden></div>
+                            </div>
+
+                            <!-- Orders -->
+                            <div data-pane="orders" hidden>
+                                <div class="d-flex flex-wrap gap-2 mb-3">
+                                    <input class="form-control" id="or-search" type="search" placeholder="Order code, ticket code, name, email or phone" style="max-width:340px">
+                                    <select class="form-select" id="or-event" style="max-width:260px"><option value="">All events</option></select>
+                                    <select class="form-select" id="or-status" style="max-width:160px">
+                                        <option value="">Any status</option>
+                                        <option value="PAID">Paid</option>
+                                        <option value="CANCELLED">Cancelled</option>
+                                    </select>
+                                </div>
+                                <div class="table-responsive">
+                                    <table class="table table-vcenter card-table">
+                                        <thead><tr><th>Order</th><th>Customer</th><th>Event</th><th class="text-end">Total</th><th>Tickets</th><th></th></tr></thead>
+                                        <tbody id="or-tbody"><tr><td colspan="6" class="text-center text-secondary py-4">Loading...</td></tr></tbody>
+                                    </table>
+                                </div>
+                                <div class="d-flex justify-content-between align-items-center mt-3">
+                                    <div class="small text-secondary" id="or-count"></div>
+                                    <div class="btn-list"><button class="btn btn-sm" id="or-prev">Previous</button><button class="btn btn-sm" id="or-next">Next</button></div>
+                                </div>
+                            </div>
+
+                            <!-- Door check-in -->
+                            <div data-pane="checkin" hidden>
+                                <div class="row g-4">
+                                    <div class="col-lg-6">
+                                        <form id="ci-form" autocomplete="off">
+                                            <label class="form-label" for="ci-code">Scan the ticket QR code, or type the code</label>
+                                            <div class="input-group input-group-lg">
+                                                <input class="form-control" id="ci-code" placeholder="TKT-XXXX-XXXX" autofocus>
+                                                <button class="btn btn-primary" id="ci-btn" type="submit">Check in</button>
+                                            </div>
+                                            <div class="form-hint">A USB QR scanner types into this box and presses Enter. Each ticket lets one person in, once.</div>
+                                        </form>
+                                        <div id="ci-result" class="mt-3"></div>
+                                    </div>
+                                    <div class="col-lg-6">
+                                        <div class="subheader mb-2">This session's scans</div>
+                                        <div class="list-group list-group-flush" id="ci-history"><div class="list-group-item small text-secondary">Nothing scanned yet.</div></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event details -->
+    <div class="modal modal-blur fade" id="modal-event" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="evm-title">Event</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="evm-error"></div>
+                    <div class="row g-3">
+                        <div class="col-md-8"><label class="form-label">Title</label><input class="form-control" id="evm-name" maxlength="150" placeholder="e.g. Avengers: Endgame, or Arsenal vs Chelsea"></div>
+                        <div class="col-md-4"><label class="form-label">Category</label>
+                            <select class="form-select" id="evm-category">
+                                <option value="MOVIE">Movie</option><option value="SPORTS">Sports</option><option value="CONCERT">Concert</option>
+                                <option value="COMEDY">Comedy</option><option value="THEATRE">Theatre</option><option value="OTHER">Other</option>
+                            </select></div>
+                        <div class="col-md-6"><label class="form-label">Venue</label><input class="form-control" id="evm-venue" maxlength="150" placeholder="e.g. Hairlux Lounge, Lekki"></div>
+                        <div class="col-md-6"><label class="form-label">City</label><input class="form-control" id="evm-city" maxlength="80" placeholder="e.g. Lagos"></div>
+                        <div class="col-12"><label class="form-label">Venue address <span class="text-secondary small">(optional)</span></label><input class="form-control" id="evm-address" maxlength="300"></div>
+                        <div class="col-12"><label class="form-label">One-line highlight <span class="text-secondary small">(optional)</span></label><input class="form-control" id="evm-highlights" maxlength="200" placeholder="e.g. Premier League, matchday 18 · or the main cast"></div>
+                        <div class="col-md-4"><label class="form-label">Age rating <span class="text-secondary small">(movies)</span></label><input class="form-control" id="evm-age" maxlength="20" placeholder="e.g. 15"></div>
+                        <div class="col-md-4"><label class="form-label">Running time</label><div class="input-group"><input type="number" class="form-control" id="evm-duration" min="1" max="1440"><span class="input-group-text">min</span></div></div>
+                        <div class="col-md-4"><label class="form-label">Max tickets per order</label><input type="number" class="form-control" id="evm-max" min="1" max="50" value="10"></div>
+                        <div class="col-md-6"><label class="form-label">Sales close before each showtime</label><div class="input-group"><input type="number" class="form-control" id="evm-close" min="0" max="1440" value="0"><span class="input-group-text">min</span></div></div>
+                        <div class="col-md-6 d-flex align-items-end"><label class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="evm-featured"><span class="form-check-label">Featured at the top of the app</span></label></div>
+                        <div class="col-12">
+                            <label class="form-label">Poster</label>
+                            <div class="d-flex align-items-center gap-3">
+                                <img id="evm-poster" alt="" class="rounded border" style="width:96px;height:128px;object-fit:cover" hidden>
+                                <div><input type="file" class="form-control" id="evm-file" accept="image/jpeg,image/png,image/webp"><div class="form-hint" id="evm-file-status">JPG, PNG or WebP, up to 5 MB. Portrait (3:4) looks best in the app.</div></div>
+                            </div>
+                        </div>
+                        <div class="col-12"><label class="form-label">Description</label><textarea id="evm-description" rows="6"></textarea></div>
+                    </div>
+                </div>
+                <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Close</button><button class="btn btn-primary" id="evm-save">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Showtime -->
+    <div class="modal modal-blur fade" id="modal-showtime" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="stm-title">Showtime</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="stm-error"></div>
+                    <div class="mb-3"><label class="form-label">Starts (Lagos time)</label><input type="datetime-local" class="form-control" id="stm-start"></div>
+                    <div class="mb-3"><label class="form-label">Ends <span class="text-secondary small">(optional)</span></label><input type="datetime-local" class="form-control" id="stm-end"></div>
+                    <div><label class="form-label">Label <span class="text-secondary small">(optional)</span></label><input class="form-control" id="stm-label" maxlength="100" placeholder="e.g. Screen 2, or Gates open 3pm"></div>
+                    <div class="form-hint mt-2" id="stm-hint"></div>
+                </div>
+                <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Close</button><button class="btn btn-primary" id="stm-save">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ticket type -->
+    <div class="modal modal-blur fade" id="modal-type" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="ttm-title">Ticket type</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="ttm-error"></div>
+                    <div class="mb-3"><label class="form-label">Name</label><input class="form-control" id="ttm-name" maxlength="60" placeholder="e.g. Regular, VIP, Couple"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6"><label class="form-label">Price</label><div class="input-group"><span class="input-group-text">&#8358;</span><input type="number" class="form-control" id="ttm-price" min="0" step="0.01"></div></div>
+                        <div class="col-6"><label class="form-label">Seats per showtime</label><input type="number" class="form-control" id="ttm-capacity" min="0"></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label">Short description <span class="text-secondary small">(optional)</span></label><input class="form-control" id="ttm-desc" maxlength="200" placeholder="e.g. Recliner seat, popcorn included"></div>
+                    <div class="row g-3">
+                        <div class="col-6"><label class="form-label">Order in the list</label><input type="number" class="form-control" id="ttm-sort" value="0"></div>
+                        <div class="col-6 d-flex align-items-end"><label class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="ttm-active" checked><span class="form-check-label">On sale</span></label></div>
+                    </div>
+                    <div class="form-hint mt-2">A new price applies to new orders only.</div>
+                </div>
+                <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Close</button><button class="btn btn-primary" id="ttm-save">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm / reason -->
+    <div class="modal modal-blur fade" id="modal-confirm" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <div class="modal-title" id="cf-title">Are you sure?</div>
+                    <div id="cf-text" class="text-secondary"></div>
+                    <div class="mt-3" id="cf-reason-wrap" hidden><label class="form-label">Reason (customers are told)</label><input class="form-control" id="cf-reason" maxlength="300"></div>
+                    <div class="alert alert-danger mt-3 d-none" id="cf-error"></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">Back</button><button class="btn btn-danger" id="cf-ok">Confirm</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="assets/js/api-utils/tickets.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="https://cdn.quilljs.com/1.3.7/quill.min.js"></script>
+    <script src="./assets/js/rich-text-editor.js"></script>
+    <script src="assets/js/tickets-page.js"></script>
+<script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>
