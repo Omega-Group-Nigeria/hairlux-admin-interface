@@ -190,21 +190,20 @@
                                         <button type="button" class="btn btn-sm btn-outline-primary d-none" id="btn-fez-webhook">Connect status updates</button>
                                     </div>
                                     <div class="row g-3">
-                                        <div class="col-sm-4"><label class="form-label">Pickup state</label><input class="form-control" id="s-rc-state" maxlength="60" placeholder="e.g. Lagos"><div class="form-hint">Where the Receiving Center is.</div></div>
                                         <div class="col-sm-4"><label class="form-label">Markup on Fez price</label><div class="input-group"><input type="number" class="form-control" id="s-fez-markup" min="0" max="200" step="0.01"><span class="input-group-text">%</span></div></div>
                                         <div class="col-sm-4"><label class="form-label">Weight per item</label><div class="input-group"><input type="number" class="form-control" id="s-parcel-kg" min="0.1" max="100" step="0.1"><span class="input-group-text">kg</span></div><div class="form-hint">For products with no weight set.</div></div>
                                     </div>
                                 </div>
                             </div>
                             <div class="card">
-                                <div class="card-header"><h3 class="card-title">Receiving Center</h3></div>
+                                <div class="card-header"><h3 class="card-title">Receiving Centers</h3><button type="button" class="btn btn-sm btn-primary ms-auto d-none" id="btn-rc-add">Add center</button></div>
                                 <div class="card-body">
-                                    <p class="text-secondary small">Vendors bring their stock here. It is counted and inspected, and only accepted units go on sale. Vendors see these details on the vendor site and in emails.</p>
-                                    <div class="row g-3">
-                                        <div class="col-sm-6"><label class="form-label">Name</label><input class="form-control" id="s-rc-name" maxlength="120"></div>
-                                        <div class="col-sm-6"><label class="form-label">Phone</label><input class="form-control" id="s-rc-phone" maxlength="40"></div>
-                                        <div class="col-12"><label class="form-label">Address</label><input class="form-control" id="s-rc-address" maxlength="300" placeholder="Street, area, city"></div>
-                                        <div class="col-sm-6"><label class="form-label">Opening hours</label><input class="form-control" id="s-rc-hours" maxlength="120" placeholder="e.g. Mon-Fri 9am-5pm, Sat 10am-2pm"></div>
+                                    <p class="text-secondary small">Vendors bring their stock to a Receiving Center, where it is counted and inspected; only accepted units go on sale. Each vendor uses the <strong>closest active center</strong> to their pickup location (or one you choose on the vendor's page), and sees its details on the vendor site and in emails. Customer orders are all dispatched from the <strong>main dispatch center</strong>: Fez picks them up there.</p>
+                                    <div class="table-responsive"><table class="table table-vcenter card-table">
+                                        <thead><tr><th>Center</th><th>Contact</th><th class="text-end">Vendors</th></tr></thead>
+                                        <tbody id="rc-tbody"><tr><td colspan="4" class="text-center text-secondary py-3">Loading...</td></tr></tbody>
+                                    </table></div>
+                                    <div class="row g-3 mt-2">
                                         <div class="col-sm-6"><label class="form-label">Low-stock level</label><input type="number" class="form-control" id="s-low-stock" min="0" max="10000" style="max-width:160px">
                                             <div class="form-hint">Vendors are emailed when a product drops to this many units.</div></div>
                                     </div>
@@ -229,6 +228,33 @@
         </div>
     </div>
 
+
+    <!-- Receiving Center form -->
+    <div class="modal modal-blur fade" id="modal-rc" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="rc-title">Receiving Center</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="rc-error"></div>
+                    <div class="mb-3"><label class="form-label">Name</label><input class="form-control" id="rc-name" maxlength="120" placeholder="e.g. Hairlux Receiving Center, Ikeja"></div>
+                    <div class="mb-3"><label class="form-label">Address</label><input class="form-control" id="rc-address" maxlength="300" placeholder="Street, area"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-6"><label class="form-label">City</label><input class="form-control" id="rc-city" maxlength="80"></div>
+                        <div class="col-6"><label class="form-label">State</label><input class="form-control" id="rc-state" maxlength="60" placeholder="e.g. Lagos"></div>
+                        <div class="col-6"><label class="form-label">Phone</label><input class="form-control" id="rc-phone" maxlength="40"></div>
+                        <div class="col-6"><label class="form-label">Opening hours</label><input class="form-control" id="rc-hours" maxlength="120" placeholder="Mon-Fri 9am-5pm"></div>
+                    </div>
+                    <label class="form-label">Map position</label>
+                    <div class="row g-2">
+                        <div class="col-6"><input type="number" class="form-control" id="rc-lat" step="any" min="-90" max="90" placeholder="Latitude, e.g. 6.6018"></div>
+                        <div class="col-6"><input type="number" class="form-control" id="rc-lng" step="any" min="-180" max="180" placeholder="Longitude, e.g. 3.3515"></div>
+                    </div>
+                    <div class="form-hint">Used to find each vendor's closest center. In Google Maps, right-click the spot and copy the two numbers. Without it, vendors in the same state are matched.</div>
+                </div>
+                <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Close</button><button class="btn btn-primary" id="rc-save">Save</button></div>
+            </div>
+        </div>
+    </div>
 
     <script src="assets/js/api-utils/auth.js"></script>
     <script src="assets/js/api-utils/rbac.js"></script>

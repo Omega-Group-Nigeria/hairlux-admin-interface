@@ -391,15 +391,80 @@
         if (!code) return;
         $('ci-btn').disabled = true;
         try {
-            var r = await TicketsApi.checkIn(code);
-            showScan(r.ok, r.reason, r.ticket);
-        } catch (err) {
-            showScan(false, err.message, null, code);
+            await submitCode(code);
         } finally {
             $('ci-btn').disabled = false;
             $('ci-code').value = '';
-            $('ci-code').focus();
+            if (!_camera) $('ci-code').focus();
         }
+    }
+    /** Checks a code in (from the box, a USB scanner or the camera) and shows the result. */
+    async function submitCode(code) {
+        try {
+            var r = await TicketsApi.checkIn(code);
+            showScan(r.ok, r.reason, r.ticket);
+            buzz(r.ok);
+        } catch (err) {
+            showScan(false, err.message, null, code);
+            buzz(false);
+        }
+    }
+    function buzz(ok) {
+        try { if (navigator.vibrate) navigator.vibrate(ok ? 120 : [80, 60, 80]); } catch (e) { /* not supported */ }
+    }
+
+    // Camera scanning: the phone's back camera, read in the page.
+    var _camera = null;          // Html5Qrcode instance while on
+    var _cameraBusy = false;     // a scan is being checked in
+    var _lastCode = '', _lastAt = 0;
+    async function toggleCamera() {
+        if (_camera) return stopCamera();
+        if (typeof Html5Qrcode === 'undefined') { showAlert('The camera scanner could not load. Check the internet connection and reload the page.', 'danger'); return; }
+        $('ci-camera-wrap').hidden = false;
+        $('ci-camera-btn').disabled = true;
+        $('ci-camera-hint').textContent = 'Starting the camera...';
+        try {
+            _camera = new Html5Qrcode('ci-camera', { formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE], verbose: false });
+            await _camera.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: function (w, h) { var s = Math.floor(Math.min(w, h) * 0.7); return { width: s, height: s }; } },
+                onCameraScan,
+                function () { /* no QR in this frame */ }
+            );
+            $('ci-camera-hint').textContent = 'Point the camera at the ticket\'s QR code.';
+            $('ci-camera-btn').innerHTML = 'Stop camera';
+        } catch (err) {
+            _camera = null;
+            $('ci-camera-wrap').hidden = true;
+            var msg = String(err && (err.message || err) || '');
+            showAlert(/NotAllowed|Permission|denied/i.test(msg)
+                ? 'Camera access was refused. Allow the camera for this site in the browser settings, then try again.'
+                : /secure|https/i.test(msg) || !window.isSecureContext
+                    ? 'The camera only works when the admin is opened over https.'
+                    : 'The camera could not start: ' + msg, 'danger');
+        } finally {
+            $('ci-camera-btn').disabled = false;
+        }
+    }
+    async function onCameraScan(text) {
+        var code = String(text || '').trim();
+        if (!code || _cameraBusy) return;
+        // The same QR stays in view for a moment: read it once.
+        if (code === _lastCode && Date.now() - _lastAt < 4000) return;
+        _lastCode = code; _lastAt = Date.now();
+        _cameraBusy = true;
+        $('ci-camera-hint').textContent = 'Checking ' + code + '...';
+        try { await submitCode(code); } finally {
+            _cameraBusy = false;
+            if (_camera) $('ci-camera-hint').textContent = 'Ready for the next ticket.';
+        }
+    }
+    async function stopCamera() {
+        var cam = _camera;
+        _camera = null;
+        try { if (cam) { await cam.stop(); cam.clear(); } } catch (e) { /* already stopped */ }
+        $('ci-camera-wrap').hidden = true;
+        $('ci-camera-btn').innerHTML = $('ci-camera-btn').dataset.label;
     }
     function showScan(ok, reason, t, typed) {
         var detail = t
@@ -476,6 +541,11 @@
         });
 
         $('ci-form').addEventListener('submit', checkIn);
+        $('ci-camera-btn').dataset.label = $('ci-camera-btn').innerHTML;
+        $('ci-camera-btn').addEventListener('click', toggleCamera);
+        // Leaving the tab or page switches the camera off.
+        window.addEventListener('hashchange', function () { if (_camera && location.hash !== '#checkin') stopCamera(); });
+        document.addEventListener('visibilitychange', function () { if (document.hidden && _camera) stopCamera(); });
 
         $('cf-ok').addEventListener('click', async function () {
             if (!_confirm) return;

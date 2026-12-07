@@ -1489,8 +1489,36 @@ async function loadAppointmentLetters() {
     // Added after the agreements card: that card is found as the first .card in #agreements.
     screen.appendChild(box);
   }
-  box.innerHTML = '<div class="card-h"><h3>Your appointment letter</h3></div><div class="card-b">' + DocFiles.listHtml(docs) + '</div>';
+  // Upload the signed copy yourself (one button per letter HR sent).
+  var uploads = (letters || []).filter(function (l) { return l.status === 'SENT' || l.status === 'SIGNED'; }).map(function (l) {
+    return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">' +
+      '<label class="btn ' + (l.status === 'SIGNED' ? 'btn-ghost' : 'btn-gold') + '" style="cursor:pointer;margin:0">' +
+      (l.status === 'SIGNED' ? 'Upload a new signed copy' : 'Upload signed copy') + (letters.length > 1 ? ' (' + escHtml(l.role) + ')' : '') +
+      '<input type="file" accept="application/pdf,image/jpeg,image/png" data-sign-letter="' + escHtml(l.id) + '" style="display:none"></label>' +
+      '<span style="font-size:12px" data-sign-status="' + escHtml(l.id) + '">' + (l.status === 'SIGNED' ? 'HR has your signed copy.' : 'Sign the letter, then upload it here (PDF, or a clear photo as JPG or PNG).') + '</span></div>';
+  }).join('');
+  box.innerHTML = '<div class="card-h"><h3>Your appointment letter</h3></div><div class="card-b">' + DocFiles.listHtml(docs) + uploads + '</div>';
   DocFiles.bind(box, docs);
+  box.querySelectorAll('[data-sign-letter]').forEach(function (input) {
+    input.addEventListener('change', async function () {
+      var file = input.files[0];
+      if (!file) return;
+      var status = box.querySelector('[data-sign-status="' + input.dataset.signLetter + '"]');
+      if (file.size > 10 * 1024 * 1024) { status.textContent = 'That file is over 10 MB. Use a smaller scan or photo.'; return; }
+      status.textContent = 'Uploading...';
+      try {
+        await StaffSelf.uploadSignedAppointmentLetter(input.dataset.signLetter, file);
+        await loadAppointmentLetters();
+        var again = document.querySelector('[data-sign-status="' + input.dataset.signLetter + '"]');
+        if (again) again.textContent = 'Signed copy received. HR has been told.';
+      } catch (err) {
+        status.textContent = err.message || 'The upload failed. Try again.';
+      }
+    });
+  });
+}
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
 }
 
 function renderDocumentList(containerSelector, isStandalone) {

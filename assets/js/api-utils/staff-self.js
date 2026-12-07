@@ -56,6 +56,21 @@ const StaffSelf = (() => {
         return jsonFetch("/staff/me/appointment-letters");
     }
 
+    /** Uploads your signed copy of a letter HR sent you (PDF, JPG or PNG, up to 10 MB). */
+    async function uploadSignedAppointmentLetter(letterId, file) {
+        const base = (window.API_BASE || "").replace(/\/$/, "");
+        const formData = new FormData();
+        formData.append("file", file);
+        const res = await fetch(base + "/staff/me/appointment-letters/" + encodeURIComponent(letterId) + "/signed", {
+            method: "POST",
+            headers: { Authorization: "Bearer " + Auth.getToken() },
+            body: formData,
+        });
+        const raw = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error((Array.isArray(raw.message) ? raw.message.join(" ") : raw.message) || `Upload failed (${res.status})`);
+        return raw.data !== undefined ? raw.data : raw;
+    }
+
     // -- Announcements --------------------------------------------------------
     async function getAnnouncements() {
         return jsonFetch("/staff/me/announcements");
@@ -388,6 +403,7 @@ const StaffSelf = (() => {
         updateDirectiveStatus,
         submitDirectiveEvidence,
         getAppointmentLetters,
+        uploadSignedAppointmentLetter,
         removeDirectiveEvidence,
         checkIn,
         checkOut,
