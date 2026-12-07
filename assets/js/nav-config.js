@@ -136,20 +136,24 @@ var NavConfig = window.NavConfig || (() => {
                 { label: "Email & SMS Broadcasts", href: "broadcasts.html", permission: read("broadcasts:read") },
                 { label: "Rewards & Loyalty", href: "rewards.html", permission: read("rewards:read") },
                 { label: "Discounts", href: "discounts.html", permission: read("discounts:read") },
+                { label: "Sale Events (Black Friday)", href: "sale-events.html", permission: read("sales:read") },
                 { label: "Referrals", href: "referrals.html", permission: read("referrals:read") },
                 { label: "Referral Campaigns", href: "referral-campaigns.html", permission: read("referrals:read") },
             ],
         }),
-        {
+        group({
             id: "services",
             label: "Services",
             icon: "services",
-            href: "services.html",
-            // No services:read exists in the permission catalogue -- the
-            // catalogue itself is public. Services is a management page, so
-            // it stays visible to holders of any services management permission.
-            permission: readAny("services:create", "services:update", "services:toggle_status", "services:delete", "services:manage_categories", "services:manage_recipe"),
-        },
+            children: [
+                // No services:read exists in the permission catalogue -- the
+                // catalogue itself is public. Services is a management page, so
+                // it stays visible to holders of any services management permission.
+                { label: "All Services", href: "services.html", permission: readAny("services:create", "services:update", "services:toggle_status", "services:delete", "services:manage_categories", "services:manage_recipe") },
+                // Beautician (mobile) prices per state / city (2026-12-07).
+                { label: "Regional Prices", href: "regional-prices.html", permission: read("services:update") },
+            ],
+        }),
         group({
             id: "beauticians",
             label: "Beauticians",
