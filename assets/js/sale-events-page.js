@@ -197,6 +197,37 @@
 
     // ── Event form ──────────────────────────────────────────────────────────
 
+    // Banner image: a link field with an "Upload image" button (prefix em = event, fm = flash sale).
+    function showPreview(prefix) {
+        var url = $(prefix + '-image').value.trim();
+        var img = $(prefix + '-image-preview');
+        img.hidden = !/^https?:\/\//i.test(url);
+        if (!img.hidden) img.src = url; else img.removeAttribute('src');
+    }
+    function wireBannerUpload(prefix) {
+        var input = $(prefix + '-image-file');
+        $(prefix + '-image').addEventListener('input', function () { showPreview(prefix); });
+        $(prefix + '-image-preview').addEventListener('error', function () { this.hidden = true; });
+        input.addEventListener('change', async function () {
+            var file = input.files && input.files[0];
+            input.value = '';
+            if (!file) return;
+            var btn = $(prefix + '-image-btn');
+            formError(prefix + '-error', '');
+            if (file.size > 5 * 1024 * 1024) { formError(prefix + '-error', 'The image must be 5MB or smaller.'); return; }
+            btn.classList.add('btn-loading', 'disabled');
+            try {
+                var r = await SaleEventsApi.uploadBanner(file);
+                $(prefix + '-image').value = r.url;
+                showPreview(prefix);
+            } catch (err) {
+                formError(prefix + '-error', 'Upload failed: ' + err.message);
+            } finally {
+                btn.classList.remove('btn-loading', 'disabled');
+            }
+        });
+    }
+
     function openEventForm(e) {
         _editingEventId = e ? e.id : null;
         $('em-title').textContent = e ? 'Edit sale event' : 'New sale event';
@@ -205,6 +236,7 @@
         $('em-end').value = e ? toLocalInput(e.endsAt) : '';
         $('em-banner').value = e && e.bannerText ? e.bannerText : '';
         $('em-image').value = e && e.bannerImageUrl ? e.bannerImageUrl : '';
+        showPreview('em');
         $('em-desc').value = e && e.description ? e.description : '';
         $('em-free').checked = e ? e.freeDeliveryEnabled : false;
         $('em-free-min').value = e && e.freeDeliveryMinAmount !== null ? e.freeDeliveryMinAmount : '';
@@ -269,6 +301,8 @@
         _editingFlashId = f ? f.id : null;
         $('fm-title').textContent = f ? 'Edit flash sale' : 'Add flash sale';
         $('fm-label').value = f && f.label ? f.label : '';
+        $('fm-image').value = f && f.bannerImageUrl ? f.bannerImageUrl : '';
+        showPreview('fm');
         $('fm-start').value = f ? toLocalInput(f.startsAt) : toLocalInput(_event.startsAt);
         $('fm-end').value = f ? toLocalInput(f.endsAt) : '';
         $('fm-percent').value = f ? f.discountPercent : '';
@@ -291,6 +325,7 @@
     async function saveFlash() {
         var payload = {
             label: $('fm-label').value.trim(),
+            bannerImageUrl: $('fm-image').value.trim(),
             startsAt: fromLocalInput($('fm-start').value),
             endsAt: fromLocalInput($('fm-end').value),
             discountPercent: Number($('fm-percent').value),
@@ -355,6 +390,8 @@
         });
 
         $('btn-add-flash').addEventListener('click', function () { openFlashForm(null); });
+        wireBannerUpload('em');
+        wireBannerUpload('fm');
         $('fs-tbody').addEventListener('click', function (ev) {
             var b = ev.target.closest('[data-act]');
             if (!b) return;

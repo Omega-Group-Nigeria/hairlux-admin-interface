@@ -39,6 +39,19 @@ const SaleEventsApi = (function () {
         updateFlash: (flashId, p) => apiFetch(`${base}/flash-sales/${flashId}`, jsonBody('PUT', p)),
         setFlashActive: (flashId, isActive) => apiFetch(`${base}/flash-sales/${flashId}/active`, jsonBody('PATCH', { isActive })),
         removeFlash: (flashId) => apiFetch(`${base}/flash-sales/${flashId}`, { method: 'DELETE' }),
+        /** Uploads a banner picture to S3 (through the API); resolves { url }. */
+        uploadBanner: async (file) => {
+            const fd = new FormData();
+            fd.append('file', file);
+            // Not Auth.fetch: it forces a JSON content type, multipart needs its own boundary.
+            const res = await fetch((window.API_BASE || '').replace(/\/$/, '') + base + '/banner-image', {
+                method: 'POST', headers: { Authorization: 'Bearer ' + Auth.getToken() }, body: fd,
+            });
+            const raw = await res.json().catch(() => ({}));
+            if (res.status === 413) throw new Error('The image must be 5MB or smaller.');
+            if (!res.ok) throw new Error((Array.isArray(raw.message) ? raw.message.join('. ') : raw.message) || `Upload failed (${res.status})`);
+            return raw.data;
+        },
         // Services (the public catalogue: active services with their default price)
         services: () => apiFetch('/services?status=ACTIVE'),
         // Regional prices
