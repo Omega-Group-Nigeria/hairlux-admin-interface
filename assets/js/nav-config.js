@@ -31,6 +31,7 @@ var NavConfig = window.NavConfig || (() => {
         finance: '<svg ' + SVG_ATTRS + '><path d="M9 14c0 1.657 2.686 3 6 3s6 -1.343 6 -3s-2.686 -3 -6 -3s-6 1.343 -6 3z" /><path d="M9 14v4c0 1.656 2.686 3 6 3s6 -1.344 6 -3v-4" /><path d="M3 6c0 1.072 1.144 2.062 3 2.598s4.144 .536 6 0c1.856 -.536 3 -1.526 3 -2.598c0 -1.072 -1.144 -2.062 -3 -2.598s-4.144 -.536 -6 0c-1.856 .536 -3 1.526 -3 2.598z" /><path d="M3 6v10c0 .888 .772 1.45 2 2" /><path d="M3 11c0 .888 .772 1.45 2 2" /></svg>',
         rewards: '<svg ' + SVG_ATTRS + '><path d="M3 8m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z" /><path d="M12 8l0 13" /><path d="M19 12l0 7a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -7" /><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5" /></svg>',
         // Marketplace vendors (vendor site, 2026-10-18).
+        partners: '<svg ' + SVG_ATTRS + '><path d="M3 21h18" /><path d="M5 21v-14l8 -4v18" /><path d="M19 21v-10l-6 -4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>',
         marketplace: '<svg ' + SVG_ATTRS + '><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></svg>',
         apps: '<svg ' + SVG_ATTRS + '><path d="M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M4 15m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M14 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /></svg>',
     };
@@ -198,6 +199,19 @@ var NavConfig = window.NavConfig || (() => {
                 { label: "Events", href: "tickets.html#events", permission: read("tickets:read") },
                 { label: "Ticket Orders", href: "tickets.html#orders", permission: read("tickets:read") },
                 { label: "Door Check-in", href: "tickets.html#checkin", permission: read("tickets:check_in") },
+            ],
+        }),
+        group({
+            // Partner businesses (salons, spas, barbers...) on the Hairlux Partner app.
+            id: "partners",
+            label: "Partner Network",
+            icon: "partners",
+            children: [
+                { label: "Partners", href: "partners.html", permission: read("partners:read") },
+                { label: "Bookings", href: "partner-bookings.html", permission: read("partners:read") },
+                { label: "Payouts", href: "partner-payouts.html", permission: read("partners:read") },
+                { label: "Complaints & Announcements", href: "partner-complaints.html", permission: read("partners:read") },
+                { label: "Settings", href: "partner-settings.html", permission: read("partners:read") },
             ],
         }),
         group({
