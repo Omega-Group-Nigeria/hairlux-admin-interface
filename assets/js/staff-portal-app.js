@@ -796,6 +796,18 @@ async function submitPassportPhotoForm() {
   }
 }
 
+/** States for physical address verification, spelt as Prembly accepts them. */
+const AV_STATES = ['Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno', 'Cross River', 'Delta', 'Ebonyi', 'Edo',
+  'Ekiti', 'Enugu', 'FCT', 'Gombe', 'Imo', 'Jigawa', 'Kaduna', 'Kano', 'Katsina', 'Kebbi', 'Kogi', 'Kwara', 'Lagos',
+  'Nasarawa', 'Niger', 'Ogun', 'Ondo', 'Osun', 'Oyo', 'Plateau', 'Rivers', 'Sokoto', 'Taraba', 'Yobe', 'Zamfara'];
+/** A previously typed state ("oyo state", "Abuja") as the list entry, to pre-select it. */
+function avStateMatch(v) {
+  const k = String(v || '').toLowerCase().replace(/[^a-z]/g, '').replace(/state$/, '');
+  if (!k) return '';
+  if (k === 'abuja' || k === 'federalcapitalterritory' || k === 'fctabuja' || k === 'abujafct') return 'FCT';
+  return AV_STATES.find((s) => s.toLowerCase().replace(/[^a-z]/g, '') === k) || '';
+}
+
 function openAddressVerificationModal() {
   const av = currentAddressVerification;
   document.getElementById('onboarding-modal-box').innerHTML =
@@ -806,7 +818,10 @@ function openAddressVerificationModal() {
     '<div class="oc-field"><label>Full Address</label><input type="text" id="av-street" value="' + escapeHtml((av && av.street) || '') + '"></div>' +
     '<div class="oc-field"><label>City</label><input type="text" id="av-city" value="' + escapeHtml((av && av.city) || '') + '"></div>' +
     '<div class="oc-field"><label>LGA (Local Government Area)</label><input type="text" id="av-lga" value="' + escapeHtml((av && av.lgaName) || '') + '"></div>' +
-    '<div class="oc-field"><label>State</label><input type="text" id="av-state" value="' + escapeHtml((av && av.stateName) || '') + '"></div>' +
+    // A list, spelt as the verification provider accepts (it refused e.g. "Oyo state").
+    '<div class="oc-field"><label>State</label><select id="av-state"><option value="">Choose state</option>' +
+    AV_STATES.map((o) => '<option value="' + o + '"' + (avStateMatch(av && av.stateName) === o ? ' selected' : '') + '>' + o + '</option>').join('') +
+    '</select></div>' +
     '<div class="oc-field"><label>Nearest Landmark</label><input type="text" id="av-landmark" value="' + escapeHtml((av && av.landmark) || '') + '"></div>' +
     // House number goes to Prembly; the building details below are kept
     // with the request for admin review. Shown and sent with every submission.
@@ -1489,8 +1504,36 @@ async function loadAppointmentLetters() {
     // Added after the agreements card: that card is found as the first .card in #agreements.
     screen.appendChild(box);
   }
-  box.innerHTML = '<div class="card-h"><h3>Your appointment letter</h3></div><div class="card-b">' + DocFiles.listHtml(docs) + '</div>';
+  // Upload the signed copy yourself (one button per letter HR sent).
+  var uploads = (letters || []).filter(function (l) { return l.status === 'SENT' || l.status === 'SIGNED'; }).map(function (l) {
+    return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px">' +
+      '<label class="btn ' + (l.status === 'SIGNED' ? 'btn-ghost' : 'btn-gold') + '" style="cursor:pointer;margin:0">' +
+      (l.status === 'SIGNED' ? 'Upload a new signed copy' : 'Upload signed copy') + (letters.length > 1 ? ' (' + escHtml(l.role) + ')' : '') +
+      '<input type="file" accept="application/pdf,image/jpeg,image/png" data-sign-letter="' + escHtml(l.id) + '" style="display:none"></label>' +
+      '<span style="font-size:12px" data-sign-status="' + escHtml(l.id) + '">' + (l.status === 'SIGNED' ? 'HR has your signed copy.' : 'Sign the letter, then upload it here (PDF, or a clear photo as JPG or PNG).') + '</span></div>';
+  }).join('');
+  box.innerHTML = '<div class="card-h"><h3>Your appointment letter</h3></div><div class="card-b">' + DocFiles.listHtml(docs) + uploads + '</div>';
   DocFiles.bind(box, docs);
+  box.querySelectorAll('[data-sign-letter]').forEach(function (input) {
+    input.addEventListener('change', async function () {
+      var file = input.files[0];
+      if (!file) return;
+      var status = box.querySelector('[data-sign-status="' + input.dataset.signLetter + '"]');
+      if (file.size > 10 * 1024 * 1024) { status.textContent = 'That file is over 10 MB. Use a smaller scan or photo.'; return; }
+      status.textContent = 'Uploading...';
+      try {
+        await StaffSelf.uploadSignedAppointmentLetter(input.dataset.signLetter, file);
+        await loadAppointmentLetters();
+        var again = document.querySelector('[data-sign-status="' + input.dataset.signLetter + '"]');
+        if (again) again.textContent = 'Signed copy received. HR has been told.';
+      } catch (err) {
+        status.textContent = err.message || 'The upload failed. Try again.';
+      }
+    });
+  });
+}
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; });
 }
 
 function renderDocumentList(containerSelector, isStandalone) {

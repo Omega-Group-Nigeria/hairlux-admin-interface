@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Partner Payouts</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+
+<div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="row g-2 align-items-center">
+                        <div class="col">
+                            <div class="page-pretitle">Partner Network</div>
+                            <h2 class="page-title">Partner Payouts</h2>
+                        </div>
+                        <div class="col-auto ms-auto d-print-none">
+                            <button class="btn btn-primary" id="btn-prepare">Prepare payout run</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-body">
+                <div class="container-xl">
+                    <div class="alert alert-info">
+                        <div>A partner's share of a booking goes on their balance once the customer confirms the service (or after the waiting time), and becomes payable after the hold period.
+                        One admin prepares a payout run of everyone who can be paid; <strong>a different admin approves it</strong>, which sends the money (Paystack transfer, or a manual bank payment you then mark as paid).</div>
+                    </div>
+                    <div id="page-alert"></div>
+
+                    <div class="row row-deck row-cards mb-3">
+                        <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">Payable now</div><div class="h1 mb-1" id="kpi-payable">-</div><div class="text-secondary small" id="kpi-payable-sub">-</div></div></div></div>
+                        <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">In the hold period</div><div class="h1 mb-1" id="kpi-pending">-</div><div class="text-secondary small">Payable once the hold ends</div></div></div></div>
+                        <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">Runs waiting for approval</div><div class="h1 mb-1" id="kpi-drafts">-</div><div class="text-secondary small">Approve with a different admin</div></div></div></div>
+                        <div class="col-sm-6 col-lg-3"><div class="card"><div class="card-body"><div class="subheader">Payouts in progress</div><div class="h1 mb-1" id="kpi-progress">-</div><div class="text-secondary small" id="kpi-progress-sub">-</div></div></div></div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <ul class="nav nav-tabs card-header-tabs" id="tabs">
+                                <li class="nav-item"><a class="nav-link active" href="#" data-tab="balances">Balances</a></li>
+                                <li class="nav-item"><a class="nav-link" href="#" data-tab="runs">Payout runs</a></li>
+                                <li class="nav-item"><a class="nav-link" href="#" data-tab="payouts">Payouts</a></li>
+                            </ul>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter card-table">
+                                <thead id="list-head"></thead>
+                                <tbody id="list-body"><tr><td class="text-center text-secondary py-5">Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="modal-run" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="run-title">Payout run</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="run-body"></div>
+                <div class="modal-footer" id="run-footer"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="modal-form" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="form-title">Confirm</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body"><div class="text-secondary mb-3" id="form-help"></div><div id="form-fields"></div><div class="text-danger small mt-2" id="form-error" hidden></div></div>
+                <div class="modal-footer"><button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="btn-form-confirm">Confirm</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="assets/js/api-utils/partners.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="assets/js/partner-payouts-page.js"></script>
+<script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>
