@@ -36,6 +36,14 @@ const Marketplace = (function () {
     return {
         summary: () => apiFetch(base + '/summary'),
         getSettings: () => apiFetch(base + '/settings'),
+        // Receiving Centers (several; vendors use their closest, Fez picks up at the main dispatch one).
+        receivingCenters: () => apiFetch(base + '/receiving-centers'),
+        createReceivingCenter: (p) => apiFetch(base + '/receiving-centers', jsonBody('POST', p)),
+        updateReceivingCenter: (id, p) => apiFetch(base + '/receiving-centers/' + id, jsonBody('PUT', p)),
+        setDispatchCenter: (id) => apiFetch(base + '/receiving-centers/' + id + '/dispatch', jsonBody('POST', {})),
+        setCenterActive: (id, isActive) => apiFetch(base + '/receiving-centers/' + id + '/active', jsonBody('PATCH', { isActive })),
+        vendorReceivingCenter: (vendorId) => apiFetch(base + '/vendors/' + vendorId + '/receiving-center'),
+        setVendorReceivingCenter: (vendorId, receivingCenterId) => apiFetch(base + '/vendors/' + vendorId + '/receiving-center', jsonBody('PUT', { receivingCenterId })),
         saveSettings: (payload) => apiFetch(base + '/settings', jsonBody('PUT', payload)),
         // Registers this API's webhook with Fez so delivered orders update straight away (super admin).
         connectFezWebhook: () => apiFetch('/admin/shop/fez/webhook', jsonBody('POST', {})),

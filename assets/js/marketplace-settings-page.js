@@ -35,17 +35,12 @@
         $('s-fee-fez').value = fee.FEZ != null ? fee.FEZ : 0;
         $('s-fee-region').value = fee.REGION != null ? fee.REGION : 0;
         $('s-fee-gig').value = fee.GIG != null ? fee.GIG : 0;
-        $('s-rc-name').value = s.receivingCenterName || '';
-        $('s-rc-address').value = s.receivingCenterAddress || '';
-        $('s-rc-phone').value = s.receivingCenterPhone || '';
-        $('s-rc-hours').value = s.receivingCenterHours || '';
         $('s-low-stock').value = s.lowStockThreshold;
         $('s-courier').innerHTML = (s.couriers || []).map(function (c) {
             var off = !c.available && c.id !== s.deliveryCourier;
             return '<option value="' + esc(c.id) + '"' + (off ? ' disabled' : '') + '>' + esc(c.name) + (c.note ? ' (' + esc(c.note) + ')' : '') + '</option>';
         }).join('');
         $('s-courier').value = s.deliveryCourier;
-        $('s-rc-state').value = s.receivingCenterState || '';
         $('s-fez-markup').value = s.fezMarkupPercent;
         $('s-parcel-kg').value = s.defaultParcelWeightKg;
         $('s-fez-badge').innerHTML = !s.fezConfigured
@@ -80,13 +75,8 @@
                 fezPodHandlingFeePercent: Number($('s-fee-fez').value) || 0,
                 regionPodHandlingFeePercent: Number($('s-fee-region').value) || 0,
                 gigPodHandlingFeePercent: Number($('s-fee-gig').value) || 0,
-                receivingCenterName: $('s-rc-name').value.trim(),
-                receivingCenterAddress: $('s-rc-address').value.trim() || null,
-                receivingCenterPhone: $('s-rc-phone').value.trim() || null,
-                receivingCenterHours: $('s-rc-hours').value.trim() || null,
                 lowStockThreshold: Number($('s-low-stock').value),
                 deliveryCourier: $('s-courier').value,
-                receivingCenterState: $('s-rc-state').value.trim() || null,
                 fezMarkupPercent: Number($('s-fez-markup').value),
                 defaultParcelWeightKg: Number($('s-parcel-kg').value),
                 payoutMode: $('s-payout-mode').value,
@@ -103,6 +93,55 @@
             btn.disabled = false;
         }
     }
+
+    // ── Receiving Centers ──────────────────────────────────────────────
+    var _centers = [], _editingCenter = null;
+    async function loadCenters() {
+        try {
+            _centers = await Marketplace.receivingCenters();
+            $('rc-tbody').innerHTML = _centers.length ? _centers.map(function (c) {
+                var where = [c.address, c.city, c.state].filter(Boolean).join(', ');
+                var actions = _canEdit
+                    ? '<button class="btn btn-sm" data-rc-edit="' + esc(c.id) + '">Edit</button> ' +
+                      (c.isActive && !c.isDispatch ? '<button class="btn btn-sm" data-rc-main="' + esc(c.id) + '">Make main</button> ' : '') +
+                      (c.isDispatch ? '' : '<button class="btn btn-sm ' + (c.isActive ? 'btn-ghost-danger' : 'btn-ghost-success') + '" data-rc-active="' + esc(c.id) + '" data-on="' + (c.isActive ? '0' : '1') + '">' + (c.isActive ? 'Turn off' : 'Turn on') + '</button>')
+                    : '';
+                return '<tr class="' + (c.isActive ? '' : 'text-secondary') + '"><td><div class="fw-semibold">' + esc(c.name) +
+                    (c.isDispatch ? ' <span class="badge bg-blue-lt">Main dispatch</span>' : '') + (c.isActive ? '' : ' <span class="badge bg-secondary-lt">Off</span>') + '</div>' +
+                    '<div class="small text-secondary">' + esc(where || 'No address yet') + (c.latitude === null ? ' · <span class="text-warning">no map position</span>' : '') + '</div>' + (actions ? '<div class="mt-1 d-flex flex-wrap gap-1">' + actions + '</div>' : '') + '</td>' +
+                    '<td class="small">' + esc(c.phone || '-') + (c.hours ? '<div class="text-secondary">' + esc(c.hours) + '</div>' : '') + '</td>' +
+                    '<td class="text-end">' + c.vendors + '</td></tr>';
+            }).join('') : '<tr><td colspan="3" class="text-center text-secondary py-3">No Receiving Center yet. Add one.</td></tr>';
+        } catch (e) {
+            $('rc-tbody').innerHTML = '<tr><td colspan="3" class="text-center text-danger py-3">' + esc(e.message) + '</td></tr>';
+        }
+    }
+    function openCenter(c) {
+        _editingCenter = c ? c.id : null;
+        $('rc-title').textContent = c ? 'Edit Receiving Center' : 'Add Receiving Center';
+        ['name', 'address', 'city', 'state', 'phone', 'hours'].forEach(function (k) { $('rc-' + k).value = c ? (c[k] || '') : ''; });
+        $('rc-lat').value = c && c.latitude !== null ? c.latitude : '';
+        $('rc-lng').value = c && c.longitude !== null ? c.longitude : '';
+        $('rc-error').classList.add('d-none');
+        bsModal('modal-rc').show();
+    }
+    async function saveCenter() {
+        var num = function (id) { var v = $(id).value.trim(); return v === '' ? null : Number(v); };
+        var p = { name: $('rc-name').value.trim(), address: $('rc-address').value.trim() || null, city: $('rc-city').value.trim() || null,
+            state: $('rc-state').value.trim() || null, phone: $('rc-phone').value.trim() || null, hours: $('rc-hours').value.trim() || null,
+            latitude: num('rc-lat'), longitude: num('rc-lng') };
+        var err = function (m) { $('rc-error').textContent = m; $('rc-error').classList.remove('d-none'); };
+        if (!p.name) return err('Give the center a name.');
+        if ((p.latitude === null) !== (p.longitude === null)) return err('Enter both the latitude and the longitude, or neither.');
+        $('rc-save').disabled = true;
+        try {
+            if (_editingCenter) await Marketplace.updateReceivingCenter(_editingCenter, p); else await Marketplace.createReceivingCenter(p);
+            bsModal('modal-rc').hide();
+            alertBox('Receiving Center saved.', 'success');
+            loadCenters();
+        } catch (e) { err(e.message); } finally { $('rc-save').disabled = false; }
+    }
+    function bsModal(id) { var bs = window.bootstrap || (window.tabler && window.tabler.bootstrap); return bs.Modal.getOrCreateInstance($(id)); }
 
     async function loadCategories() {
         try {
@@ -139,6 +178,28 @@
         if (_canEdit) $('btn-save').classList.remove('d-none');
         $('s-pod').addEventListener('change', syncDelivery);
         $('btn-save').addEventListener('click', save);
+        if (_canEdit) $('btn-rc-add').classList.remove('d-none');
+        $('btn-rc-add').addEventListener('click', function () { openCenter(null); });
+        $('rc-save').addEventListener('click', saveCenter);
+        $('rc-tbody').addEventListener('click', async function (e) {
+            var b = e.target.closest('button');
+            if (!b) return;
+            try {
+                if (b.dataset.rcEdit) return openCenter(_centers.find(function (c) { return c.id === b.dataset.rcEdit; }));
+                if (b.dataset.rcMain) {
+                    if (!confirm('Make this the main dispatch center? Fez will pick customer orders up here from now on.')) return;
+                    await Marketplace.setDispatchCenter(b.dataset.rcMain);
+                    alertBox('Main dispatch center changed.', 'success');
+                }
+                if (b.dataset.rcActive) {
+                    var on = b.dataset.on === '1';
+                    if (!on && !confirm('Turn this center off? Its vendors will use their next closest center.')) return;
+                    await Marketplace.setCenterActive(b.dataset.rcActive, on);
+                }
+                loadCenters();
+            } catch (err) { alertBox(err.message, 'danger'); }
+        });
+        loadCenters();
         $('btn-fez-webhook').addEventListener('click', async function () {
             var btn = this;
             btn.disabled = true;

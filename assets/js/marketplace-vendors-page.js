@@ -171,6 +171,38 @@
         }
     }
 
+    // Where this vendor brings stock: the closest center, or one an admin chose.
+    var HOW = { CHOSEN: 'chosen by Hairlux', CLOSEST: 'closest to their pickup location', SAME_STATE: 'in their state', MAIN: 'main center (no closer match)' };
+    async function loadVendorCenter(vendorId) {
+        var box = $('vendor-rc');
+        if (!box) return;
+        try {
+            var r = await Marketplace.vendorReceivingCenter(vendorId);
+            var html = r.center
+                ? '<div>' + esc(r.center.name) + '</div><div class="small text-secondary">' + esc(HOW[r.how] || r.how) + (r.distanceKm !== null && r.distanceKm !== undefined ? ', about ' + r.distanceKm + ' km' : '') + '</div>'
+                : '<span class="text-secondary">No center set up</span>';
+            if (can(P.settings)) {
+                var centers = await Marketplace.receivingCenters();
+                html += '<select class="form-select form-select-sm mt-1" id="vendor-rc-select" style="max-width:260px">' +
+                    '<option value="">Automatic (closest)</option>' +
+                    centers.filter(function (c) { return c.isActive; }).map(function (c) {
+                        return '<option value="' + esc(c.id) + '"' + (!r.automatic && r.center && r.center.id === c.id ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+                    }).join('') + '</select>';
+            }
+            box.innerHTML = html;
+            var sel = $('vendor-rc-select');
+            if (sel) sel.addEventListener('change', async function () {
+                sel.disabled = true;
+                try {
+                    await Marketplace.setVendorReceivingCenter(vendorId, sel.value || null);
+                    loadVendorCenter(vendorId);
+                } catch (e) { alert(e.message); sel.disabled = false; }
+            });
+        } catch (e) {
+            box.innerHTML = '<span class="text-danger small">' + esc(e.message) + '</span>';
+        }
+    }
+
     function row(label, value) {
         return '<div class="col-sm-6 col-lg-4 mb-3"><div class="text-secondary small">' + esc(label) + '</div><div>' + (value === null || value === undefined || value === '' ? '<span class="text-secondary">-</span>' : value) + '</div></div>';
     }
@@ -206,6 +238,7 @@
             row('Business phone', esc(v.businessPhone)) +
             row('Business email', esc(v.businessEmail)) +
             row('Address', esc([v.address, v.city, v.state].filter(Boolean).join(', '))) +
+            '<div class="col-sm-6 col-lg-4 mb-3"><div class="text-secondary small">Receiving Center</div><div id="vendor-rc"><span class="text-secondary">Loading...</span></div></div>' +
             row('Sells', esc(v.categories.join(', '))) +
             row('Joined', fmtDate(v.createdAt)) +
             (v.description ? '<div class="col-12 mb-3"><div class="text-secondary small">About</div><div>' + esc(v.description) + '</div></div>' : '') +
@@ -299,6 +332,7 @@
 
         $('vendor-body').innerHTML = parts.join('');
         if (v.pendingChangeRequests) loadVendorChanges(v.id);
+        loadVendorCenter(v.id);
 
         // Footer: decisions allowed from this status
         var actions = [];

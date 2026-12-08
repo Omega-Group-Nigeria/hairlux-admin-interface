@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Partner Settings</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+
+<div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="row g-2 align-items-center">
+                        <div class="col">
+                            <div class="page-pretitle">Partner Network</div>
+                            <h2 class="page-title">Partner Settings</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-body">
+                <div class="container-xl">
+                    <div id="page-alert"></div>
+                    <div class="row row-cards">
+                        <div class="col-lg-7">
+                            <div class="card">
+                                <div class="card-header"><h3 class="card-title">Booking and payout rules</h3></div>
+                                <div class="card-body">
+                                    <p class="text-secondary">Changes apply straight away, with no redeploy.</p>
+                                    <div class="row g-3" id="settings-form">
+                                        <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="s-acceptingApplications"><span class="form-check-label">Accept new partner applications</span></label></div>
+                                        <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="s-requireServiceReview"><span class="form-check-label">New or renamed services of active partners wait for Hairlux review</span></label></div>
+                                        <div class="col-md-6"><label class="form-label">Partner must accept within (minutes)</label><input type="number" class="form-control" id="s-acceptWindowMinutes" min="10"><div class="form-hint">Otherwise the booking is cancelled and the customer refunded.</div></div>
+                                        <div class="col-md-6"><label class="form-label">Auto-confirm after (hours)</label><input type="number" class="form-control" id="s-autoConfirmHours" min="1"><div class="form-hint">If the customer doesn't confirm a completed booking.</div></div>
+                                        <div class="col-md-6"><label class="form-label">Earnings hold (days)</label><input type="number" class="form-control" id="s-earningsHoldDays" min="0"><div class="form-hint">After confirmation, before the money can be paid out.</div></div>
+                                        <div class="col-md-6"><label class="form-label">Minimum payout (₦)</label><input type="number" class="form-control" id="s-payoutMinimum" min="0"></div>
+                                        <div class="col-md-6"><label class="form-label">Payout method</label><select class="form-select" id="s-payoutMethod"><option value="PAYSTACK_TRANSFER">Paystack transfer</option><option value="MANUAL">Manual bank payment</option></select></div>
+                                        <div class="col-md-6"><label class="form-label">Time slot grid (minutes)</label><select class="form-select" id="s-slotIntervalMinutes"><option>5</option><option>10</option><option>15</option><option>20</option><option>30</option><option>60</option></select></div>
+                                        <div class="col-md-6"><label class="form-label">Minimum booking notice (minutes)</label><input type="number" class="form-control" id="s-minNoticeMinutes" min="0"><div class="form-hint">Partners can set their own.</div></div>
+                                        <div class="col-md-6"><label class="form-label">Book up to (days ahead)</label><input type="number" class="form-control" id="s-maxAdvanceDays" min="1"></div>
+                                        <div class="col-md-6"><label class="form-label">Free cancellation until (hours before)</label><input type="number" class="form-control" id="s-customerFreeCancelHours" min="0"><div class="form-hint">Customers cancel or move in the app up to this point.</div></div>
+                                        <div class="col-md-6"><label class="form-label">No-show refund (%)</label><input type="number" class="form-control" id="s-noShowRefundPercent" min="0" max="100"><div class="form-hint">Given back to a customer marked as no-show.</div></div>
+                                        <div class="col-md-6"><label class="form-label">Partner agreement version</label><input class="form-control" id="s-agreementVersion" maxlength="40"><div class="form-hint">Change it when the agreement text changes; partners accept it when submitting.</div></div>
+                                    </div>
+                                    <div class="text-danger small mt-2" id="s-error" hidden></div>
+                                    <button class="btn btn-primary mt-3" id="btn-save-settings">Save settings</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-5">
+                            <div class="card mb-3">
+                                <div class="card-header"><h3 class="card-title">Commission</h3></div>
+                                <div class="card-body">
+                                    <p class="text-secondary small">Hairlux keeps a percent of each booking plus an optional fixed amount. The most specific rule wins: a partner's own rule (set on the partner), then its category, then the default. New bookings use the rule at the time of booking.</p>
+                                    <div id="rules"></div>
+                                    <div class="row g-2 mt-2" id="rule-form">
+                                        <div class="col-12"><label class="form-label">Rule for</label><select class="form-select" id="r-scope"></select></div>
+                                        <div class="col-6"><label class="form-label">Percent</label><input type="number" class="form-control" id="r-percent" min="0" max="100" step="0.01"></div>
+                                        <div class="col-6"><label class="form-label">Fixed (₦)</label><input type="number" class="form-control" id="r-fixed" min="0" step="0.01" value="0"></div>
+                                    </div>
+                                    <div class="text-danger small mt-2" id="r-error" hidden></div>
+                                    <button class="btn btn-primary mt-3" id="btn-save-rule">Save rule</button>
+                                </div>
+                            </div>
+                            <div class="card">
+                                <div class="card-header"><h3 class="card-title">Business categories</h3></div>
+                                <div class="list-group list-group-flush" id="categories"></div>
+                                <div class="card-body">
+                                    <div class="input-group"><input class="form-control" id="c-name" maxlength="80" placeholder="New category, e.g. Lash Studio"><button class="btn btn-primary" id="btn-add-category">Add</button></div>
+                                    <div class="text-danger small mt-2" id="c-error" hidden></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="assets/js/api-utils/partners.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="assets/js/partner-settings-page.js"></script>
+<script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>

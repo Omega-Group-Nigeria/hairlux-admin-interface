@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Sale Events</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+
+
+
+        <div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="row g-2 align-items-center">
+                        <div class="col">
+                            <div class="page-pretitle">Customers &amp; Marketing</div>
+                            <h2 class="page-title">Sale events</h2>
+                            <div class="text-secondary mt-1">Black Friday and other campaigns: free shop delivery above a minimum order, and flash sales on mobile and walk-in bookings.</div>
+                        </div>
+                        <div class="col-auto"><button class="btn btn-primary d-none" id="btn-new">New sale event</button></div>
+                    </div>
+                </div>
+            </div>
+            <div class="page-body">
+                <div class="container-xl">
+                    <div id="page-alert"></div>
+
+                    <!-- List -->
+                    <div class="card" id="list-view">
+                        <div class="card-header">
+                            <select class="form-select" id="f-status" style="max-width:200px">
+                                <option value="">All events</option>
+                                <option value="RUNNING">Running now</option>
+                                <option value="UPCOMING">Coming up</option>
+                                <option value="ENDED">Ended</option>
+                                <option value="OFF">Switched off</option>
+                            </select>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter card-table">
+                                <thead><tr><th>Event</th><th>When</th><th>Free delivery</th><th class="text-end">Flash sale bookings</th><th class="text-end">Given away</th><th>Status</th></tr></thead>
+                                <tbody id="ev-tbody"><tr><td colspan="6" class="text-center text-secondary py-4">Loading...</td></tr></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- One event -->
+                    <div id="event-view" hidden>
+                        <a href="#" class="btn btn-link px-0 mb-2" id="btn-back">&larr; All sale events</a>
+                        <div class="card mb-3">
+                            <div class="card-body">
+                                <div class="d-flex flex-wrap align-items-start gap-2">
+                                    <div class="me-auto">
+                                        <h3 class="mb-1" id="ev-name"></h3>
+                                        <div class="text-secondary" id="ev-when"></div>
+                                        <div class="mt-1" id="ev-banner"></div>
+                                    </div>
+                                    <span id="ev-status"></span>
+                                    <div class="btn-list manage-only">
+                                        <button class="btn" id="btn-edit">Edit</button>
+                                        <button class="btn" id="btn-toggle"></button>
+                                        <button class="btn btn-outline-danger" id="btn-delete">Delete</button>
+                                    </div>
+                                </div>
+                                <div class="row row-cards mt-2">
+                                    <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Shop free delivery</div><div class="fw-bold" id="st-free"></div></div></div></div>
+                                    <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Orders with free delivery</div><div class="fw-bold" id="st-orders"></div></div></div></div>
+                                    <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Flash sale bookings</div><div class="fw-bold" id="st-claims"></div></div></div></div>
+                                    <div class="col-sm-6 col-lg-3"><div class="card card-sm"><div class="card-body"><div class="text-secondary small">Flash sale discounts given</div><div class="fw-bold" id="st-discount"></div></div></div></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card mb-3">
+                            <div class="card-header">
+                                <h3 class="card-title">Flash sales <span class="text-secondary small fw-normal">bookings placed inside the time window get the discount, first come first served</span></h3>
+                                <div class="card-actions"><button class="btn btn-primary btn-sm manage-only" id="btn-add-flash">Add flash sale</button></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th>Flash sale</th><th>Booked between</th><th>Discount</th><th>For</th><th class="text-end">Used</th><th>Status</th><th></th></tr></thead>
+                                    <tbody id="fs-tbody"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="card">
+                            <div class="card-header"><h3 class="card-title">Bookings that got a flash sale discount</h3></div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th>When</th><th>Customer</th><th>Booking</th><th>Flash sale</th><th class="text-end">Discount</th></tr></thead>
+                                    <tbody id="cl-tbody"></tbody>
+                                </table>
+                            </div>
+                            <div class="card-footer d-flex align-items-center" id="cl-pager"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Event form -->
+    <div class="modal modal-blur fade" id="modal-event" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="em-title">New sale event</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="em-error"></div>
+                    <div class="mb-3"><label class="form-label required">Name</label><input class="form-control" id="em-name" maxlength="120" placeholder="e.g. Black Friday 2026"></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6"><label class="form-label required">Starts (Lagos time)</label><input type="datetime-local" class="form-control" id="em-start"></div>
+                        <div class="col-md-6"><label class="form-label required">Ends (Lagos time)</label><input type="datetime-local" class="form-control" id="em-end"></div>
+                    </div>
+                    <div class="mb-3"><label class="form-label">Banner text <span class="text-secondary small">(optional, shown in the app and website)</span></label><input class="form-control" id="em-banner" maxlength="200" placeholder="e.g. Free delivery on shop orders above &#8358;20,000"></div>
+                    <div class="mb-3"><label class="form-label">Banner image <span class="text-secondary small">(optional: upload, or paste a link)</span></label>
+                        <div class="input-group"><input class="form-control" id="em-image" maxlength="500" placeholder="https://..."><label class="btn" id="em-image-btn">Upload image<input type="file" id="em-image-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></div>
+                        <div class="form-hint">JPG, PNG, WebP or GIF, up to 5MB.</div>
+                        <img id="em-image-preview" class="mt-2 rounded border" style="max-height:120px;max-width:100%" alt="" hidden></div>
+                    <div class="mb-3"><label class="form-label">Notes <span class="text-secondary small">(optional)</span></label><textarea class="form-control" id="em-desc" rows="2" maxlength="2000"></textarea></div>
+                    <fieldset class="form-fieldset">
+                        <label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="em-free"><span class="form-check-label fw-semibold">Shop: free delivery during this event</span></label>
+                        <div class="mt-2" id="em-free-wrap" hidden>
+                            <label class="form-label">For orders whose items come to at least</label>
+                            <div class="input-group" style="max-width:260px"><span class="input-group-text">&#8358;</span><input type="number" class="form-control" id="em-free-min" min="0" step="0.01" placeholder="20000"></div>
+                            <div class="form-hint">After any discount code. Hairlux pays the delivery cost. Enter 0 for every order.</div>
+                        </div>
+                    </fieldset>
+                    <label class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" id="em-active" checked><span class="form-check-label">Switched on</span></label>
+                </div>
+                <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Close</button><button class="btn btn-primary" id="em-save">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flash sale form -->
+    <div class="modal modal-blur fade" id="modal-flash" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="fm-title">Add flash sale</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="alert alert-danger d-none" id="fm-error"></div>
+                    <div class="mb-3"><label class="form-label">Name <span class="text-secondary small">(optional)</span></label><input class="form-control" id="fm-label" maxlength="80" placeholder="e.g. Morning rush"></div>
+                    <div class="mb-3"><label class="form-label">Banner image <span class="text-secondary small">(optional: the event banner is used if empty)</span></label>
+                        <div class="input-group"><input class="form-control" id="fm-image" maxlength="500" placeholder="https://..."><label class="btn" id="fm-image-btn">Upload image<input type="file" id="fm-image-file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></label></div>
+                        <div class="form-hint">JPG, PNG, WebP or GIF, up to 5MB.</div>
+                        <img id="fm-image-preview" class="mt-2 rounded border" style="max-height:120px;max-width:100%" alt="" hidden></div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6"><label class="form-label required">Bookings placed from (Lagos time)</label><input type="datetime-local" class="form-control" id="fm-start"></div>
+                        <div class="col-md-6"><label class="form-label required">Until</label><input type="datetime-local" class="form-control" id="fm-end"></div>
+                    </div>
+                    <div class="form-hint mb-3">The booking must be made inside this window; the appointment itself can be any day.</div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4"><label class="form-label required">Discount</label><div class="input-group"><input type="number" class="form-control" id="fm-percent" min="0.01" max="100" step="0.01" placeholder="30"><span class="input-group-text">%</span></div></div>
+                        <div class="col-md-4"><label class="form-label">Most off one booking <span class="text-secondary small">(optional)</span></label><div class="input-group"><span class="input-group-text">&#8358;</span><input type="number" class="form-control" id="fm-cap" min="0" step="0.01" placeholder="No cap"></div></div>
+                        <div class="col-md-4"><label class="form-label required">Number of bookings</label><input type="number" class="form-control" id="fm-max" min="1" placeholder="50"><div class="form-hint">First come, first served.</div></div>
+                    </div>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4"><label class="form-label">Times one customer can use it</label><input type="number" class="form-control" id="fm-per" min="1" value="1"></div>
+                        <div class="col-md-8"><label class="form-label">Bookings</label>
+                            <div><label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="fm-mobile" checked><span class="form-check-label">Mobile (beautician)</span></label>
+                            <label class="form-check form-check-inline"><input class="form-check-input" type="checkbox" id="fm-walkin" checked><span class="form-check-label">Walk-in (branch)</span></label></div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Services</label>
+                        <label class="form-check"><input class="form-check-input" type="checkbox" id="fm-all" checked><span class="form-check-label">All services</span></label>
+                        <div id="fm-services-wrap" hidden>
+                            <input class="form-control mb-2" id="fm-svc-search" type="search" placeholder="Search services">
+                            <div id="fm-services" class="border rounded p-2" style="max-height:220px;overflow:auto"></div>
+                            <div class="form-hint" id="fm-svc-count"></div>
+                        </div>
+                    </div>
+                    <div class="form-hint">Not added to discount codes: when a customer also enters a code, whichever takes more off is used.</div>
+                    <label class="form-check form-switch mt-3"><input class="form-check-input" type="checkbox" id="fm-active" checked><span class="form-check-label">Switched on</span></label>
+                </div>
+                <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Close</button><button class="btn btn-primary" id="fm-save">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm -->
+    <div class="modal modal-blur fade" id="modal-confirm" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body">
+                    <div class="modal-title" id="cf-title">Are you sure?</div>
+                    <div id="cf-text" class="text-secondary"></div>
+                    <div class="alert alert-danger mt-3 d-none" id="cf-error"></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">Back</button><button class="btn btn-danger" id="cf-ok">Confirm</button></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="assets/js/api-utils/sale-events.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="assets/js/sale-events-page.js"></script>
+<script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>
