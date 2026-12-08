@@ -346,6 +346,25 @@ async function handleKycApprove(id) {
     }
 }
 
+// Manual KYC verification straight from the list (any status but VERIFIED).
+async function markKycVerifiedFromList(btn) {
+    var id = btn.dataset.id;
+    var name = btn.dataset.name || 'this beautician';
+    if (!confirm('Mark KYC as verified for ' + name + '?\n\nUse this only after you have checked their identity yourself. They will be notified.')) return;
+    var original = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    try {
+        await Api.approveKyc(id);
+        showAlert('KYC marked verified for ' + name, 'success');
+        loadList();
+    } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = original;
+        showAlert(err.message || 'Could not verify KYC.', 'danger');
+    }
+}
+
 async function handleKycReject(id) {
     var reason = prompt('Enter rejection reason:');
     if (!reason) return;
@@ -1646,6 +1665,12 @@ function init() {
 
     // List open detail (delegated)
     document.getElementById('list-tbody').addEventListener('click', function (e) {
+        var verifyBtn = e.target.closest('.mark-kyc-verified-btn');
+        if (verifyBtn) {
+            e.stopPropagation();
+            markKycVerifiedFromList(verifyBtn);
+            return;
+        }
         var btn = e.target.closest('.open-detail-btn');
         if (btn) {
             e.stopPropagation();

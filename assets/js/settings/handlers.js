@@ -411,7 +411,57 @@
             saveCustomerClassificationBtn.addEventListener('click', submitCustomerClassificationSettings);
         }
 
+        var saveMinNoticeBtn = document.getElementById('btn-save-min-notice');
+        if (saveMinNoticeBtn) {
+            saveMinNoticeBtn.addEventListener('click', submitMinNotice);
+        }
+
+        function minNoticeError(msg) {
+            var el = document.getElementById('min-notice-error');
+            if (!el) return;
+            el.textContent = msg || '';
+            el.classList.toggle('d-none', !msg);
+        }
+
+        async function loadMinNotice() {
+            var input = document.getElementById('min-notice-hours');
+            if (!input) return;
+            minNoticeError('');
+            try {
+                var s = await Branches.getBookingSettings();
+                input.value = s.minNoticeHours;
+            } catch (err) {
+                minNoticeError(err.message || 'Failed to load the minimum notice.');
+            }
+        }
+
+        async function submitMinNotice() {
+            var input = document.getElementById('min-notice-hours');
+            var hours = Number(input.value);
+            minNoticeError('');
+            if (input.value === '' || !Number.isInteger(hours) || hours < 0 || hours > 72) {
+                minNoticeError('Enter a whole number of hours from 0 to 72.');
+                return;
+            }
+            setSpinner('spinner-min-notice', true);
+            var savedBadge = document.getElementById('min-notice-saved');
+            if (savedBadge) savedBadge.classList.add('d-none');
+            try {
+                var s = await Branches.setBookingSettings(hours);
+                input.value = s.minNoticeHours;
+                if (savedBadge) {
+                    savedBadge.classList.remove('d-none');
+                    setTimeout(function () { savedBadge.classList.add('d-none'); }, 2500);
+                }
+            } catch (err) {
+                minNoticeError(err.message || 'Failed to save the minimum notice.');
+            } finally {
+                setSpinner('spinner-min-notice', false);
+            }
+        }
+
         async function loadBusinessHours() {
+            loadMinNotice();
             try {
                 var hours = await Branches.getBusinessHours();
                 renderBusinessHoursTable(hours);
