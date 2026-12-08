@@ -120,6 +120,10 @@ function renderListTable(rows, meta) {
         var rating = b.ratingAverage != null ? b.ratingAverage.toFixed(1) : '-';
         var jobs = b.totalJobsCompleted ?? '-';
         var earnings = Beauticians.formatMoney(b.totalEarnings);
+        var canVerifyKyc = RBAC.can('beauticians:review') && String(b.kycStatus || '').toUpperCase() !== 'VERIFIED';
+        var verifyKycBtn = canVerifyKyc
+            ? '<button class="btn btn-sm btn-outline-success me-1 mark-kyc-verified-btn" data-id="' + b.id + '" data-name="' + Utils.escHtml(name) + '" title="Mark KYC verified manually">Verify KYC</button>'
+            : '';
         return '<tr class="beautician-row" data-id="' + b.id + '">' +
             '<td class="text-secondary small">' + ((State.list.page - 1) * State.list.limit + i + 1) + '</td>' +
             '<td><div class="fw-semibold">' + name + '</div><div class="text-secondary small">' + (contactMeta || '-') + '</div></td>' +
@@ -130,7 +134,7 @@ function renderListTable(rows, meta) {
             '<td>' + jobs + '</td>' +
             '<td class="fw-semibold text-success">' + earnings + '</td>' +
             '<td>' + Beauticians.statusBadge(b.isActive) + '</td>' +
-            '<td><button class="btn btn-sm btn-ghost-secondary px-2 open-detail-btn" data-id="' + b.id + '" title="View details">' +
+            '<td class="text-nowrap">' + verifyKycBtn + '<button class="btn btn-sm btn-ghost-secondary px-2 open-detail-btn" data-id="' + b.id + '" title="View details">' +
             '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon"><path d="M10 12a2 2 0 1 0 4 0a2 2 0 0 0 -4 0"/><path d="M21 12c-2.4 4 -5.4 6 -9 6c-3.6 0 -6.6 -2 -9 -6c2.4 -4 5.4 -6 9 -6c3.6 0 6.6 2 9 6"/></svg>' +
             '</button></td>' +
             '</tr>';
