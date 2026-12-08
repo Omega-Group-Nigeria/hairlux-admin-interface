@@ -150,6 +150,18 @@ const Branches = (() => {
         });
     }
 
+    /** Minimum notice (hours) for customer walk-in bookings. */
+    async function getBookingSettings() {
+        return apiFetch("/admin/bookings/booking-settings");
+    }
+
+    async function setBookingSettings(minNoticeHours) {
+        return apiFetch("/admin/bookings/booking-settings", {
+            method: "PUT",
+            body: JSON.stringify({ minNoticeHours }),
+        });
+    }
+
     async function getBranchServices(branchId) {
         const data = await apiFetch(`/admin/branches/${branchId}/services`);
         return Array.isArray(data) ? data : (data.services || data.data || []);
@@ -212,6 +224,8 @@ const Branches = (() => {
         removeManager,
         getBusinessHours,
         setBusinessHours,
+        getBookingSettings,
+        setBookingSettings,
         getBranchServices,
         setBranchServices,
         patchBranchServices,
