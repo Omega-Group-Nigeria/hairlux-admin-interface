@@ -35,5 +35,8 @@
         fezBook: function (id) { return Shop.fezBook(id); },
         fezTrack: function (id) { return Shop.fezTrack(id); },
         fezSync: function (id) { return Shop.fezSync(id); },
+        gigBook: function (id) { return Shop.gigBook(id); },
+        gigTrack: function (id) { return Shop.gigTrack(id); },
+        gigSync: function (id) { return Shop.gigSync(id); },
     };
 })(window);

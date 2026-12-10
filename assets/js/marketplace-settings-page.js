@@ -42,6 +42,11 @@
         }).join('');
         $('s-courier').value = s.deliveryCourier;
         $('s-fez-markup').value = s.fezMarkupPercent;
+        $('s-gig-markup').value = s.gigMarkupPercent != null ? s.gigMarkupPercent : 0;
+        $('s-gig-vehicle').value = String(s.gigVehicleType != null ? s.gigVehicleType : 1);
+        $('s-gig-badge').innerHTML = !s.gigConfigured
+            ? '<span class="badge bg-danger-lt">GIG login not set on the server</span>'
+            : (s.gigSandbox ? '<span class="badge bg-warning-lt">GIG test server</span>' : '<span class="badge bg-success-lt">GIG live</span>');
         $('s-parcel-kg').value = s.defaultParcelWeightKg;
         $('s-fez-badge').innerHTML = !s.fezConfigured
             ? '<span class="badge bg-danger-lt">Fez login not set on the server</span>'
@@ -78,6 +83,8 @@
                 lowStockThreshold: Number($('s-low-stock').value),
                 deliveryCourier: $('s-courier').value,
                 fezMarkupPercent: Number($('s-fez-markup').value),
+                gigMarkupPercent: Number($('s-gig-markup').value) || 0,
+                gigVehicleType: Number($('s-gig-vehicle').value),
                 defaultParcelWeightKg: Number($('s-parcel-kg').value),
                 payoutMode: $('s-payout-mode').value,
                 payoutMethod: $('s-payout-method').value,

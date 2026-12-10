@@ -32,6 +32,7 @@
  *   PATCH  /admin/shop/orders/:id/status     (JSON)
  *   POST   /admin/shop/orders/:id/record-balance (JSON, Pay on Delivery)
  *   POST   /admin/shop/orders/:id/fez/book, /fez/sync; GET /admin/shop/orders/:id/fez (Fez Delivery)
+ *   POST   /admin/shop/orders/:id/gig/book, /gig/sync; GET /admin/shop/orders/:id/gig (GIG Logistics)
  */
 
 const Shop = (() => {
@@ -263,6 +264,22 @@ const Shop = (() => {
         });
     }
 
+    /** GIG Logistics: create the shipment (or retry), read tracking, or apply GIG's status now. */
+    async function gigBook(id) {
+        const res = await Auth.fetch(`/admin/shop/orders/${id}/gig/book`, { method: "POST" });
+        const raw = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(raw.message || `Request failed (${res.status})`);
+        return raw; // { success, message, data }: success false when GIG refused the booking
+    }
+
+    async function gigTrack(id) {
+        return apiFetch(`/admin/shop/orders/${id}/gig`);
+    }
+
+    async function gigSync(id) {
+        return apiFetch(`/admin/shop/orders/${id}/gig/sync`, { method: "POST" });
+    }
+
     /** Fez Delivery: book (or retry), read tracking, or apply Fez's status now. */
     async function fezBook(id) {
         const res = await Auth.fetch(`/admin/shop/orders/${id}/fez/book`, { method: "POST" });
@@ -389,6 +406,9 @@ const Shop = (() => {
         fezBook,
         fezTrack,
         fezSync,
+        gigBook,
+        gigTrack,
+        gigSync,
         getProductImages,
         getProductImageUrl,
         statusBadge,

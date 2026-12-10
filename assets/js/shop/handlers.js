@@ -718,7 +718,8 @@ async function loadOrders(opts) {
 /** Marketplace Phase 2: how the order is paid, and any Pay on Delivery balance. */
 function paymentHtml(o) {
     var pod = o.paymentMethod === "PAY_ON_DELIVERY";
-    var BAL = { WALLET: "Wallet", TRANSFER: "Bank transfer", CASH: "Cash", POS: "POS", COURIER: "Fez rider (cash on delivery)" };
+    var courierName = (o.courier && o.courier.name) || "Fez Delivery";
+    var BAL = { WALLET: "Wallet", TRANSFER: "Bank transfer", CASH: "Cash", POS: "POS", COURIER: courierName.replace(/ (Delivery|Logistics)$/, "") + " rider (cash on delivery)" };
     var rows =
         '<div class="d-flex justify-content-between"><span>Method</span><span>' + (pod ? "Pay on Delivery" : "Wallet") + (o.channel === "web" ? ' <span class="badge bg-secondary-lt">Web</span>' : "") + '</span></div>' +
         (o.podHandlingFee > 0 ? '<div class="d-flex justify-content-between"><span>Pay on Delivery handling fee</span><span>' + Shop.formatMoney(o.podHandlingFee) + '</span></div>' : "") +
@@ -727,7 +728,9 @@ function paymentHtml(o) {
         (pod ? '<div class="d-flex justify-content-between fw-semibold"><span>Balance due</span><span class="' + (o.balanceDue > 0 ? "text-warning" : "") + '">' + Shop.formatMoney(o.balanceDue) + '</span></div>' : "") +
         (o.balancePaidAt ? '<div class="text-secondary mt-1">Balance paid ' + Shop.formatDateTime(o.balancePaidAt) + ' by ' + esc(BAL[o.balancePaymentMethod] || o.balancePaymentMethod || "-") + (o.balanceReference ? " (" + esc(o.balanceReference) + ")" : "") + '</div>' : "");
     var form = "";
-    if (pod && o.balanceDue > 0 && o.courierCollects && o.status !== "CANCELLED") {
+    // GIG: its rider collects, but GIG's API does not confirm it, so staff record it (form below).
+    var gigCollects = !!(o.gig && o.gig.waybill && o.courierCollects);
+    if (pod && o.balanceDue > 0 && o.courierCollects && !gigCollects && o.status !== "CANCELLED") {
         form = '<div class="mt-3 p-2 rounded bg-azure-lt small">Booked with Fez as cash on delivery: the rider collects ' + Shop.formatMoney(o.courierCollects) +
             '. It is recorded as paid when Fez marks the order delivered, and Fez pays it to Hairlux.</div>';
     } else if (pod && o.balanceDue > 0 && o.status !== "CANCELLED" && RBAC.can(Shop.PERMISSIONS.RECORD_PAYMENTS)) {
@@ -796,7 +799,8 @@ function fezHtml(o) {
     var f = o.fez || {};
     var canAct = RBAC.can(Shop.PERMISSIONS.UPDATE_STATUS);
     var open = o.status !== "CANCELLED" && o.status !== "DELIVERED";
-    var readyForFez = o.status === "PROCESSING" && o.fulfilmentStage === "READY_FOR_DISPATCH";
+    // "Book with Fez" only while Fez is the courier on now (GIG has its own panel).
+    var readyForFez = o.status === "PROCESSING" && o.fulfilmentStage === "READY_FOR_DISPATCH" && o.deliveryCourier === "FEZ";
     if (!f.orderNo && !f.bookingError && !readyForFez) return "";
     var body;
     if (f.orderNo) {
@@ -815,6 +819,88 @@ function fezHtml(o) {
             (canAct && open ? '<button class="btn btn-sm btn-primary mt-2 w-100" id="btn-fez-book">Book with Fez</button>' : "");
     }
     return '<div class="p-3 border-bottom small"><div class="subheader mb-2">Fez Delivery</div>' + body + '</div>';
+}
+
+/**
+ * GIG Logistics: a shipment is created automatically at Ready for dispatch
+ * when GIG is the courier. Shows the waybill and status, a failed booking's
+ * reason with Retry, and lets staff check GIG now (which also applies Out for
+ * delivery / Delivered). GIG has no instant updates: the API checks every 30 minutes.
+ */
+function gigHtml(o) {
+    var g = o.gig || {};
+    var canAct = RBAC.can(Shop.PERMISSIONS.UPDATE_STATUS);
+    var open = o.status !== "CANCELLED" && o.status !== "DELIVERED";
+    var readyForGig = o.status === "PROCESSING" && o.fulfilmentStage === "READY_FOR_DISPATCH" && o.deliveryCourier === "GIG";
+    if (!g.waybill && !g.bookingError && !readyForGig) return "";
+    var body;
+    if (g.waybill) {
+        body = '<div class="d-flex justify-content-between"><span>GIG waybill</span><span class="fw-semibold">' + esc(g.waybill) + '</span></div>' +
+            '<div class="d-flex justify-content-between"><span>GIG status</span><span>' + esc(g.statusLabel || g.status || "-") + (g.status && g.statusLabel !== g.status ? ' <span class="text-secondary">(' + esc(g.status) + ')</span>' : "") + '</span></div>' +
+            (g.cost !== null && g.cost !== undefined ? '<div class="d-flex justify-content-between"><span>GIG charge</span><span>' + Shop.formatMoney(g.cost) + '</span></div>' : "") +
+            (g.returnWaybill ? '<div class="d-flex justify-content-between"><span>Return waybill</span><span>' + esc(g.returnWaybill) + '</span></div>' : "") +
+            (g.statusAt ? '<div class="text-secondary">Updated ' + Shop.formatDateTime(g.statusAt) + '</div>' : "") +
+            (g.note ? '<div class="text-danger mt-1">' + esc(g.note) + '</div>' : "") +
+            '<div id="gig-history" class="mt-2"></div>' +
+            '<div class="d-flex gap-2 mt-2"><button class="btn btn-sm" id="btn-gig-track">Show tracking</button>' +
+            (canAct && open ? '<button class="btn btn-sm" id="btn-gig-sync">Check GIG now</button>' : "") + '</div>';
+    } else if (g.bookingError) {
+        body = '<div class="text-danger">Booking failed: ' + esc(g.bookingError) + '</div>' +
+            (canAct && open ? '<button class="btn btn-sm btn-primary mt-2 w-100" id="btn-gig-book">Retry GIG booking</button>' : "");
+    } else {
+        body = '<div class="text-secondary">Not booked with GIG yet.</div>' +
+            (canAct && open ? '<button class="btn btn-sm btn-primary mt-2 w-100" id="btn-gig-book">Book with GIG</button>' : "");
+    }
+    return '<div class="p-3 border-bottom small"><div class="subheader mb-2">GIG Logistics</div>' + body + '</div>';
+}
+
+function wireGig(o) {
+    var book = document.getElementById("btn-gig-book");
+    if (book) book.addEventListener("click", async function () {
+        book.disabled = true;
+        try {
+            var r = await Api.gigBook(o.id);
+            flashPageAlert(r.success ? "success" : "danger", r.message);
+            loadOrders({ keepPage: true });
+            openOrderDetail(o.id);
+        } catch (e) {
+            flashPageAlert("danger", e.message || "Could not book with GIG.");
+            book.disabled = false;
+        }
+    });
+    var sync = document.getElementById("btn-gig-sync");
+    if (sync) sync.addEventListener("click", async function () {
+        sync.disabled = true;
+        try {
+            var r = await Api.gigSync(o.id);
+            flashPageAlert("success", "GIG says: " + (r.statusLabel || r.status || "no status yet"));
+            loadOrders({ keepPage: true });
+            openOrderDetail(o.id);
+        } catch (e) {
+            flashPageAlert("danger", e.message || "Could not reach GIG.");
+            sync.disabled = false;
+        }
+    });
+    var track = document.getElementById("btn-gig-track");
+    if (track) track.addEventListener("click", async function () {
+        var box = document.getElementById("gig-history");
+        track.disabled = true;
+        box.innerHTML = '<div class="spinner-border spinner-border-sm"></div>';
+        try {
+            var t = await Api.gigTrack(o.id);
+            var h = t.history || [];
+            var d = t.details;
+            var facts = d && d.grandTotal !== null && d.grandTotal !== undefined ? '<div class="mb-2 small">GIG charge: ' + Shop.formatMoney(d.grandTotal) + (d.status ? ' · ' + esc(d.status) : '') + '</div>' : '';
+            box.innerHTML = facts + (h.length ? '<ul class="list-unstyled mb-0">' + h.map(function (x) {
+                return '<li class="py-1 border-top"><span class="fw-semibold">' + esc(x.label || x.status) + '</span>' + (x.at ? ' <span class="text-secondary">' + esc(Shop.formatDateTime(x.at)) + '</span>' : "") +
+                    (x.description && x.description !== x.label ? '<div class="text-secondary">' + esc(x.description) + '</div>' : "") + '</li>';
+            }).join("") + '</ul>' : '<div class="text-secondary">No tracking events yet.</div>');
+        } catch (e) {
+            box.innerHTML = '<div class="text-danger">' + esc(e.message) + '</div>';
+        } finally {
+            track.disabled = false;
+        }
+    });
 }
 
 function wireFez(o) {
@@ -917,10 +1003,11 @@ async function openOrderDetail(id) {
             '<div class="mt-3 small"><div class="d-flex justify-content-between"><span>Subtotal</span><span>' + Shop.formatMoney(o.subtotal) + '</span></div>' +
             '<div class="d-flex justify-content-between"><span>Delivery</span><span>' + Shop.formatMoney(o.deliveryFee) + '</span></div>' +
             '<div class="d-flex justify-content-between fw-semibold mt-1"><span>Total</span><span>' + Shop.formatMoney(o.totalAmount) + '</span></div></div></div>' +
-            pickListHtml(o) + fezHtml(o) + paymentHtml(o) + shipmentsHtml(o) +
+            pickListHtml(o) + fezHtml(o) + gigHtml(o) + paymentHtml(o) + shipmentsHtml(o) +
             (o.notes ? '<div class="p-3"><div class="subheader mb-1">Notes</div><div class="small text-secondary">' + esc(o.notes) + '</div></div>' : "");
         wireRecordBalance(o);
         wireFez(o);
+        wireGig(o);
         // Marketplace Phase 4: Hairlux fulfils every order, vendor items included (picked at the Receiving Center).
         if (RBAC.can(Shop.PERMISSIONS.UPDATE_STATUS)) {
             orderSteps(o).forEach(function (s) {
