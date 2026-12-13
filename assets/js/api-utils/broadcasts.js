@@ -36,6 +36,7 @@ const Broadcasts = (function () {
         audience: (channel, audience) => apiFetch(base + '/audience' + qs({ channel, audience })),
         get: (id) => apiFetch(`${base}/${id}`),
         create: (payload) => apiFetch(base, jsonBody('POST', payload)),
+        sendTest: (payload) => apiFetch(base + '/test', jsonBody('POST', payload)),
         cancel: (id) => apiFetch(`${base}/${id}/cancel`, jsonBody('POST')),
         sendNow: (id) => apiFetch(`${base}/${id}/send-now`, jsonBody('POST')),
     };

@@ -180,7 +180,38 @@
         }, 150);
     }
 
-    function readForm() {
+    // ── Send test: the unsent notification to one account's phones ─────
+    async function sendTest() {
+        var out = $('t-result');
+        out.hidden = true;
+        var payload;
+        try {
+            var f = readForm(true);
+            payload = { title: f.title, body: f.body, link: f.link, productId: f.productId, categoryId: f.categoryId, imageUrl: f.imageUrl };
+            var to = $('t-to').value.trim();
+            if (to) payload.toEmail = to;
+        } catch (e) {
+            out.className = 'small mt-1 text-danger'; out.textContent = e.message; out.hidden = false;
+            return;
+        }
+        var btn = $('btn-test');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sending';
+        try {
+            var r = await PushCampaigns.sendTest(payload);
+            out.className = 'small mt-1 text-success';
+            out.textContent = 'Test sent to ' + r.to + ' (' + r.delivered + ' of ' + r.devices + (r.devices === 1 ? ' phone' : ' phones') + ').';
+        } catch (e) {
+            out.className = 'small mt-1 text-danger';
+            out.textContent = e.message || 'The test could not be sent.';
+        } finally {
+            out.hidden = false;
+            btn.disabled = false;
+            btn.textContent = 'Send test';
+        }
+    }
+
+    function readForm(forTest) {
         var payload = {
             audience: $('f-audience').value,
             platform: $('f-platform').value,
@@ -203,7 +234,7 @@
             payload.categoryId = $('f-category').value;
             payload._categoryName = $('f-category').selectedOptions[0].textContent.replace(/ \(.*\)$/, '');
         }
-        if ((payload.productId || payload.categoryId) && payload.audience === 'BEAUTICIANS') {
+        if ((payload.productId || payload.categoryId) && payload.audience === 'BEAUTICIANS' && !forTest) {
             throw new Error('Shop pages open in the customer app. Send it to customers, or choose "The app".');
         }
         if (_imageBusy) throw new Error('Wait for the image to finish uploading.');
@@ -212,7 +243,7 @@
         if (payload.link && !/^(https:\/\/\S+|[a-z][a-z0-9+.-]*:\/\/\S+|\/\S*)$/i.test(payload.link)) {
             throw new Error('The link must start with https://, an app link (hairlux://...) or /.');
         }
-        if (when() === 'later') {
+        if (when() === 'later' && !forTest) {
             if (!$('f-at').value) throw new Error('Choose when to send it.');
             var at = new Date($('f-at').value);
             if (isNaN(at.getTime())) throw new Error('Choose a valid date and time.');
@@ -371,6 +402,9 @@
             ['f-audience', 'f-platform'].forEach(function (id) { $(id).addEventListener('change', loadSize); });
             document.querySelectorAll('input[name="f-when"]').forEach(function (r) { r.addEventListener('change', updateWhen); });
             $('btn-send').addEventListener('click', askToSend);
+            $('btn-test').addEventListener('click', sendTest);
+            var me = (Auth.getUser && Auth.getUser()) || {};
+            if (me.email) $('t-to').value = me.email;
             updatePreview();
             loadSize();
         }
