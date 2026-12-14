@@ -125,6 +125,20 @@ const Beauticians = (() => {
         });
     }
 
+    // Profile photo upload (required before a manual KYC approval).
+    // Not Auth.fetch: it forces a JSON content type, multipart needs its own boundary.
+    async function uploadProfilePhoto(id, file) {
+        const fd = new FormData();
+        fd.append('image', file);
+        const res = await fetch((window.API_BASE || '').replace(/\/$/, '') + '/admin/beauticians/' + id + '/profile-photo', {
+            method: 'POST', headers: { Authorization: 'Bearer ' + Auth.getToken() }, body: fd,
+        });
+        const raw = await res.json().catch(() => ({}));
+        if (res.status === 413) throw new Error('The picture must be 5MB or smaller.');
+        if (!res.ok) throw new Error((Array.isArray(raw.message) ? raw.message.join('. ') : raw.message) || 'Upload failed (' + res.status + ')');
+        return raw.data !== undefined ? raw.data : raw;
+    }
+
     async function rejectKyc(id, reason) {
         return apiFetch('/admin/beauticians/' + id + '/kyc/reject', {
             method: 'PATCH',
@@ -490,6 +504,7 @@ const Beauticians = (() => {
         getPendingProfileReviews,
         getPerformance,
         approveKyc,
+        uploadProfilePhoto,
         rejectKyc,
         approveProfile,
         rejectProfile,
