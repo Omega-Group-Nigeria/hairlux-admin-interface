@@ -15,6 +15,7 @@
         getPendingProfileReviews: function (params) { return Beauticians.getPendingProfileReviews(params); },
         getPerformance: function (params) { return Beauticians.getPerformance(params); },
         approveKyc: function (id) { return Beauticians.approveKyc(id); },
+        uploadProfilePhoto: function (id, file) { return Beauticians.uploadProfilePhoto(id, file); },
         rejectKyc: function (id, reason) { return Beauticians.rejectKyc(id, reason); },
         approveProfile: function (id, notes) { return Beauticians.approveProfile(id, notes); },
         rejectProfile: function (id, reason, notes, scope) {

@@ -38,6 +38,7 @@ const PushCampaigns = (function () {
         targets: (search) => apiFetch(base + '/targets' + qs({ search })),
         get: (id) => apiFetch(`${base}/${id}`),
         create: (payload) => apiFetch(base, jsonBody('POST', payload)),
+        sendTest: (payload) => apiFetch(base + '/test', jsonBody('POST', payload)),
         cancel: (id) => apiFetch(`${base}/${id}/cancel`, jsonBody('POST')),
         sendNow: (id) => apiFetch(`${base}/${id}/send-now`, jsonBody('POST')),
     };

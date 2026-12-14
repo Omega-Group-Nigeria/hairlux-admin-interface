@@ -121,8 +121,20 @@ const LifecycleCampaigns = (function () {
         return raw;
     }
 
+    /** Sends the template as written in the form to one address (nothing is recorded). */
+    async function sendTest(payload) {
+        const res = await Auth.fetch('/admin/lifecycle-campaigns/test', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+        });
+        const raw = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(Array.isArray(raw.message) ? raw.message.join(' ') : raw.message || `Request failed (${res.status})`);
+        return raw.data !== undefined ? raw.data : raw;
+    }
+
     return {
-        getAll, getOne, create, update, remove,
+        getAll, getOne, create, update, remove, sendTest,
         getAllSequences, getOneSequence, createSequence, updateSequence, removeSequence,
         runNow,
         previewExisting, sendToExisting, previewSequenceExisting, sendSequenceToExisting,

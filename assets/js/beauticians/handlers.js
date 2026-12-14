@@ -346,22 +346,90 @@ async function handleKycApprove(id) {
     }
 }
 
-// Manual KYC verification straight from the list (any status but VERIFIED).
-async function markKycVerifiedFromList(btn) {
-    var id = btn.dataset.id;
-    var name = btn.dataset.name || 'this beautician';
-    if (!confirm('Mark KYC as verified for ' + name + '?\n\nUse this only after you have checked their identity yourself. They will be notified.')) return;
+// Manual KYC verification (list button or detail "Approve KYC").
+// KYC normally captures the profile photo; verifying by hand skips that,
+// so the modal requires a photo: the existing one, or one uploaded here.
+var VerifyKyc = { id: null, name: '', photoUrl: '', fromDetail: false, previewUrl: null };
+
+function markKycVerifiedFromList(btn) {
+    VerifyKyc.id = btn.dataset.id;
+    VerifyKyc.name = btn.dataset.name || 'this beautician';
+    VerifyKyc.photoUrl = btn.dataset.photo || '';
+    VerifyKyc.fromDetail = btn.dataset.from === 'detail';
+    document.getElementById('vk-name').textContent = VerifyKyc.name;
+    document.getElementById('vk-file').value = '';
+    document.getElementById('vk-error').textContent = '';
+    setVerifyKycPreview(VerifyKyc.photoUrl, false);
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-verify-kyc')).show();
+}
+
+function setVerifyKycPreview(url, isNew) {
+    var img = document.getElementById('vk-photo');
+    var empty = document.getElementById('vk-photo-empty');
+    var note = document.getElementById('vk-photo-note');
+    if (url) {
+        img.src = url;
+        img.classList.remove('d-none');
+        empty.classList.add('d-none');
+    } else {
+        img.removeAttribute('src');
+        img.classList.add('d-none');
+        empty.classList.remove('d-none');
+    }
+    note.textContent = isNew ? 'New photo, uploaded when you verify.'
+        : (url ? 'Current profile photo. Choose a file to replace it.'
+            : 'No profile photo yet. Upload one to verify: it is normally taken during KYC.');
+    note.className = 'small mt-2 ' + (url ? 'text-secondary' : 'text-danger');
+    document.getElementById('vk-submit').disabled = !url;
+}
+
+function onVerifyKycFile(input) {
+    var file = input.files && input.files[0];
+    document.getElementById('vk-error').textContent = '';
+    if (VerifyKyc.previewUrl) { URL.revokeObjectURL(VerifyKyc.previewUrl); VerifyKyc.previewUrl = null; }
+    if (!file) { setVerifyKycPreview(VerifyKyc.photoUrl, false); return; }
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+        input.value = '';
+        document.getElementById('vk-error').textContent = 'Use a JPG, PNG or WebP picture.';
+        setVerifyKycPreview(VerifyKyc.photoUrl, false);
+        return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        input.value = '';
+        document.getElementById('vk-error').textContent = 'The picture must be 5MB or smaller.';
+        setVerifyKycPreview(VerifyKyc.photoUrl, false);
+        return;
+    }
+    VerifyKyc.previewUrl = URL.createObjectURL(file);
+    setVerifyKycPreview(VerifyKyc.previewUrl, true);
+}
+
+async function submitVerifyKyc() {
+    var btn = document.getElementById('vk-submit');
+    var err = document.getElementById('vk-error');
+    var file = document.getElementById('vk-file').files[0];
     var original = btn.innerHTML;
     btn.disabled = true;
-    btn.innerHTML = '<span class="spinner-border spinner-border-sm"></span>';
+    err.textContent = '';
     try {
-        await Api.approveKyc(id);
-        showAlert('KYC marked verified for ' + name, 'success');
+        if (file) {
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Uploading photo…';
+            var up = await Api.uploadProfilePhoto(VerifyKyc.id, file);
+            VerifyKyc.photoUrl = (up && up.profilePhotoUrl) || VerifyKyc.photoUrl;
+            document.getElementById('vk-file').value = '';
+        }
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Verifying…';
+        await Api.approveKyc(VerifyKyc.id);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modal-verify-kyc')).hide();
+        showAlert('KYC marked verified for ' + VerifyKyc.name, 'success');
+        if (VerifyKyc.fromDetail) openDetail(VerifyKyc.id);
         loadList();
-    } catch (err) {
-        btn.disabled = false;
+    } catch (e) {
+        err.textContent = e.message || 'Could not verify KYC.';
+        setVerifyKycPreview(VerifyKyc.photoUrl, false);
+    } finally {
         btn.innerHTML = original;
-        showAlert(err.message || 'Could not verify KYC.', 'danger');
+        if (VerifyKyc.photoUrl || document.getElementById('vk-file').files[0]) btn.disabled = false;
     }
 }
 
@@ -1661,6 +1729,14 @@ function init() {
             e.preventDefault();
             downloadBtn.click();
         }
+    });
+
+    // Verify KYC modal
+    document.getElementById('vk-file').addEventListener('change', function () { onVerifyKycFile(this); });
+    document.getElementById('vk-submit').addEventListener('click', submitVerifyKyc);
+    document.getElementById('offcanvas-detail-actions').addEventListener('click', function (e) {
+        var b = e.target.closest('.mark-kyc-verified-btn');
+        if (b) markKycVerifiedFromList(b);
     });
 
     // List open detail (delegated)

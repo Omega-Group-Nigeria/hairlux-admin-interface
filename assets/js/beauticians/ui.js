@@ -122,7 +122,7 @@ function renderListTable(rows, meta) {
         var earnings = Beauticians.formatMoney(b.totalEarnings);
         var canVerifyKyc = RBAC.can('beauticians:review') && String(b.kycStatus || '').toUpperCase() !== 'VERIFIED';
         var verifyKycBtn = canVerifyKyc
-            ? '<button class="btn btn-sm btn-outline-success me-1 mark-kyc-verified-btn" data-id="' + b.id + '" data-name="' + Utils.escHtml(name) + '" title="Mark KYC verified manually">Verify KYC</button>'
+            ? '<button class="btn btn-sm btn-outline-success me-1 mark-kyc-verified-btn" data-id="' + b.id + '" data-name="' + Utils.escHtml(name) + '" data-photo="' + Utils.escHtml(b.profilePhotoUrl || '') + '" title="Mark KYC verified manually">Verify KYC</button>'
             : '';
         return '<tr class="beautician-row" data-id="' + b.id + '">' +
             '<td class="text-secondary small">' + ((State.list.page - 1) * State.list.limit + i + 1) + '</td>' +
@@ -1157,7 +1157,7 @@ function buildDetailActions(b) {
     var profile = (b.profileStatus || '').toUpperCase();
 
     if (RBAC.can('beauticians:review') && (kyc === 'NEEDS_REVIEW' || kyc === 'PENDING')) {
-        html += '<button class="btn btn-success btn-sm" onclick="handleKycApprove(\'' + id + '\')">Approve KYC</button>';
+        html += '<button class="btn btn-success btn-sm mark-kyc-verified-btn" data-id="' + Utils.escHtml(b.id || '') + '" data-name="' + Utils.escHtml(Beauticians.fullName(b)) + '" data-photo="' + Utils.escHtml(b.profilePhotoUrl || '') + '" data-from="detail">Approve KYC</button>';
         html += '<button class="btn btn-danger btn-sm" onclick="handleKycReject(\'' + id + '\')">Reject KYC</button>';
     }
     if (RBAC.can('beauticians:review') && profile === 'PENDING_REVIEW' && kyc === 'VERIFIED') {

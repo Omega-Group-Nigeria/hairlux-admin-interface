@@ -119,12 +119,12 @@
         }, 150);
     }
 
-    function readForm() {
+    function readForm(forTest) {
         var payload = { channel: channel(), audience: $('f-audience').value, body: messageBody().trim() };
         if (payload.channel === 'EMAIL') {
             payload.subject = $('f-subject').value.trim();
             if (!payload.subject) throw new Error('Give the email a subject.');
-            if (_files) {
+            if (_files && !forTest) {
                 if (_files.busy()) throw new Error('Wait for the files to finish uploading.');
                 if (_files.failedCount()) throw new Error('Retry or remove the files that did not upload.');
                 var total = _files.docs().reduce(function (n, d) { return n + (d.sizeBytes || 0); }, 0);
@@ -134,7 +134,7 @@
         }
         if (!payload.body) throw new Error('Write the message.');
         if (payload.channel === 'SMS' && payload.body.length > SMS_MAX) throw new Error('An SMS can be at most ' + SMS_MAX + ' characters (4 texts).');
-        if (when() === 'later') {
+        if (when() === 'later' && !forTest) {
             if (!$('f-at').value) throw new Error('Choose when to send it.');
             var at = new Date($('f-at').value);
             if (isNaN(at.getTime())) throw new Error('Choose a valid date and time.');
@@ -142,6 +142,51 @@
             payload.scheduledFor = at.toISOString();
         }
         return payload;
+    }
+
+    // ── Send test: the unsent message to one address only ──────────────
+    // The address is kept per channel (email / phone), starting with the admin's own.
+    var _testTo = { EMAIL: '', SMS: '' };
+    function updateTestField() {
+        var ch = channel();
+        var me = (Auth.getUser && Auth.getUser()) || {};
+        if (!_testTo.EMAIL) _testTo.EMAIL = me.email || '';
+        if (!_testTo.SMS) _testTo.SMS = me.phone || me.phoneNumber || '';
+        $('t-to').value = _testTo[ch];
+        $('t-to').type = ch === 'EMAIL' ? 'email' : 'tel';
+        $('t-to').placeholder = ch === 'EMAIL' ? 'you@example.com' : '08012345678';
+        $('t-hint').textContent = ch === 'EMAIL'
+            ? 'Only this address gets it, with [Test] in the subject. Nothing is saved, and files are not attached to a test.'
+            : 'Only this number gets it. Nothing is saved. A test SMS is charged like any other text.';
+        $('t-result').hidden = true;
+    }
+    async function sendTest() {
+        var out = $('t-result');
+        out.hidden = true;
+        var payload;
+        try {
+            var f = readForm(true);
+            payload = { channel: f.channel, subject: f.subject, body: f.body, to: $('t-to').value.trim() };
+            if (!payload.to) throw new Error(f.channel === 'EMAIL' ? 'Enter the email address to send the test to.' : 'Enter the phone number to send the test to.');
+        } catch (e) {
+            out.className = 'small mt-1 text-danger'; out.textContent = e.message; out.hidden = false;
+            return;
+        }
+        var btn = $('btn-test');
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sending';
+        try {
+            var r = await Broadcasts.sendTest(payload);
+            out.className = 'small mt-1 text-success';
+            out.textContent = (payload.channel === 'EMAIL' ? 'Test email on its way to ' : 'Test SMS sent to ') + r.to + '.';
+        } catch (e) {
+            out.className = 'small mt-1 text-danger';
+            out.textContent = e.message || 'The test could not be sent.';
+        } finally {
+            out.hidden = false;
+            btn.disabled = false;
+            btn.textContent = 'Send test';
+        }
     }
 
     function askToSend() {
@@ -261,6 +306,10 @@
             $('f-audience').addEventListener('change', loadSize);
             document.querySelectorAll('input[name="f-when"]').forEach(function (r) { r.addEventListener('change', updateWhen); });
             $('btn-send').addEventListener('click', askToSend);
+            $('btn-test').addEventListener('click', sendTest);
+            $('t-to').addEventListener('input', function () { _testTo[channel()] = this.value; });
+            document.querySelectorAll('input[name="f-channel"]').forEach(function (r) { r.addEventListener('change', updateTestField); });
+            updateTestField();
             RichTextEditor.attach('f-email-body', { minHeight: 200 });
             FieldButtons.attach('f-fields', [{ key: 'firstName', label: 'First name' }], ['f-email-body', 'f-body', 'f-subject']);
             _files = DocFiles.picker($('f-files'), {

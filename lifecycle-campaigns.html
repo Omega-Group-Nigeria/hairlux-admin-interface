@@ -517,6 +517,15 @@
                         <input class="form-check-input" type="checkbox" id="f-enabled" checked>
                         <label class="form-check-label" for="f-enabled">Enabled</label>
                     </div>
+                    <div class="border-top mt-3 pt-3">
+                        <label class="form-label" for="t-to" id="t-label">Send a test to</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="t-to" autocomplete="off">
+                            <button class="btn btn-outline-secondary" type="button" id="btn-test">Send test</button>
+                        </div>
+                        <div class="form-hint" id="t-hint"></div>
+                        <div class="small mt-1" id="t-result" hidden></div>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -658,6 +667,10 @@
             document.getElementById('tf-target-value').addEventListener('change', renderFilteredTemplates);
             document.getElementById('tf-audience-source').addEventListener('change', renderFilteredTemplates);
             document.getElementById('btn-save').addEventListener('click', save);
+            document.getElementById('btn-test').addEventListener('click', sendTest);
+            document.getElementById('t-to').addEventListener('input', function () {
+                if (_testTo) _testTo[document.getElementById('f-channel').value] = this.value;
+            });
             // Same rich-text editor as Academy / Training Library. The textarea
             // stays the source of truth: .value reads/writes the editor's HTML.
             RichTextEditor.attach('f-body');
@@ -722,7 +735,57 @@
             });
         }
 
+        // ── Send test: the template as written, to one address only ──────
+        // The address is kept per channel, starting with the admin's own.
+        var _testTo = null;
+        function syncTestField() {
+            var ch = document.getElementById('f-channel').value;
+            if (!_testTo) {
+                var me = (Auth.getUser && Auth.getUser()) || {};
+                _testTo = { EMAIL: me.email || '', SMS: me.phone || me.phoneNumber || '', PUSH: me.email || '' };
+            }
+            var el = document.getElementById('t-to');
+            el.value = _testTo[ch] || '';
+            el.type = ch === 'SMS' ? 'tel' : 'email';
+            el.placeholder = ch === 'SMS' ? '08012345678' : 'you@example.com';
+            document.getElementById('t-label').textContent = ch === 'PUSH' ? 'Send a test to the app account' : 'Send a test to';
+            document.getElementById('t-hint').textContent = ch === 'EMAIL'
+                ? 'Only this address gets it, with [Test] in the subject. Nothing is recorded, and files are not attached to a test.'
+                : ch === 'SMS'
+                    ? 'Only this number gets it. Nothing is recorded. A test SMS is charged like any other text.'
+                    : 'The phones signed in to the Hairlux app with this account get it, with [Test] in the title. Use your own customer account; it must have notifications on.';
+            document.getElementById('t-result').hidden = true;
+        }
+        async function sendTest() {
+            var out = document.getElementById('t-result');
+            out.hidden = true;
+            var ch = document.getElementById('f-channel').value;
+            var body = document.getElementById('f-body').value.trim();
+            var to = document.getElementById('t-to').value.trim();
+            var fail = function (msg) { out.className = 'small mt-1 text-danger'; out.textContent = msg; out.hidden = false; };
+            if (!body) return fail('Write the message.');
+            if (!to && ch !== 'PUSH') return fail(ch === 'SMS' ? 'Enter the phone number to send the test to.' : 'Enter the email address to send the test to.');
+            var btn = document.getElementById('btn-test');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Sending';
+            try {
+                var r = await LifecycleCampaigns.sendTest({
+                    channel: ch, subject: document.getElementById('f-subject').value.trim() || undefined, bodyTemplate: body, to: to || undefined,
+                });
+                out.className = 'small mt-1 text-success';
+                out.textContent = ch === 'EMAIL' ? 'Test email on its way to ' + r.to + '.'
+                    : ch === 'SMS' ? 'Test SMS sent to ' + r.to + '.' : 'Test notification sent to ' + r.to + '.';
+                out.hidden = false;
+            } catch (e) {
+                fail(e.message || 'The test could not be sent.');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Send test';
+            }
+        }
+
         function syncSubjectVisibility() {
+            syncTestField();
             var isEmail = document.getElementById('f-channel').value === 'EMAIL';
             document.getElementById('f-subject-wrap').style.display = isEmail ? 'block' : 'none';
             document.getElementById('f-files-wrap').style.display = isEmail ? 'block' : 'none';
