@@ -128,7 +128,7 @@ const ThankYouTab = (function () {
                 var when = new Date(x.sentAt || x.sendAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
                 return '<tr><td class="small">' + esc(when) + '</td>' +
                     '<td>' + esc(CHANNEL[x.channel] || x.channel) + '</td>' +
-                    '<td class="small">' + (x.bookingType === 'SALON' ? 'Branch visit' : 'Home service') + '</td>' +
+                    '<td class="small">' + (x.bookingType === 'SALON' ? 'Branch visit' : x.bookingType === 'APP_SALON' ? 'Branch visit (app booking)' : 'Home service') + '</td>' +
                     '<td class="small">' + esc(x.recipient || '') + '</td>' +
                     '<td><span class="badge ' + (STATUS_BADGE[x.status] || '') + '">' + esc(x.status) + '</span>' +
                     (x.reason ? '<div class="small text-secondary">' + esc(x.reason) + '</div>' : '') + '</td></tr>';
