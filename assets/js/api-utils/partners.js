@@ -52,6 +52,12 @@ const Partners = (function () {
         setCommission: (id, payload) => apiFetch(`${B}/${id}/commission`, body('PUT', payload)),
         ledger: (id, params) => apiFetch(`${B}/${id}/ledger${qs(params)}`),
         adjust: (id, amount, note) => post(`/${id}/ledger/adjust`, { amount, note }),
+        recalculateScore: (id) => post(`/${id}/score/recalculate`),
+
+        // Reviews (Phase 2)
+        reviews: (params) => apiFetch(`${B}/reviews${qs(params)}`),
+        hideReview: (id, reason) => post(`/reviews/${id}/hide`, { reason }),
+        unhideReview: (id) => post(`/reviews/${id}/unhide`),
 
         // Review queues
         changeRequests: (status) => apiFetch(`${B}/change-requests${qs({ status })}`),
@@ -135,5 +141,13 @@ const PartnerUI = (function () {
     function alertBox(el, msg, type) {
         el.innerHTML = msg ? '<div class="alert alert-' + (type || 'danger') + ' alert-dismissible">' + esc(msg) + '<a class="btn-close" data-bs-dismiss="alert"></a></div>' : '';
     }
-    return { esc, STATUS, BOOKING, badge, naira, date, dateTime, alertBox };
+    function stars(n) {
+        const r = Math.round(Number(n) || 0);
+        return '<span class="text-yellow" title="' + r + ' of 5">' + '★'.repeat(r) + '</span><span class="text-secondary">' + '★'.repeat(5 - r) + '</span>';
+    }
+    function rating(r) {
+        return r && r.count ? '<span class="text-yellow">★</span> ' + Number(r.average).toFixed(2) + ' <span class="text-secondary small">(' + r.count + ')</span>' : '<span class="text-secondary small">No reviews</span>';
+    }
+    const CERTIFIED = '<span class="badge bg-green-lt" title="Hairlux Certified">✓ Certified</span>';
+    return { esc, STATUS, BOOKING, badge, naira, date, dateTime, alertBox, stars, rating, CERTIFIED };
 })();
