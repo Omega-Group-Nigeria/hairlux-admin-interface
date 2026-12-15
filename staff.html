@@ -1399,6 +1399,20 @@
             if ((av.status === 'VERIFIED' || av.status === 'REJECTED') && av.reportUrl) {
                 html += '<div class="small mt-1"><a href="' + esc(av.reportUrl) + '" target="_blank" rel="noopener">View verification report</a></div>';
             }
+            // Prembly's finding and the field agent's notes ("finding | agent | neighbour").
+            if (av.providerSubStatus && av.status !== 'REQUESTED' && av.status !== 'CANCELLED') {
+                var notes = String(av.providerSubStatus).split(' | ');
+                var unconfirmed = /unknown|not known/i.test(notes[0] || '');
+                html += '<div class="small mt-2 p-2 border rounded' + (unconfirmed ? ' border-warning' : '') + '">' +
+                    '<div class="fw-semibold">Prembly\'s note</div>' +
+                    (unconfirmed ? '<div class="text-warning">The address exists, but the people there did not confirm this staff member lives there.</div>' : '') +
+                    notes.map(function (n) { return '<div class="text-secondary">' + esc(n) + '</div>'; }).join('') +
+                    (av.resultReceivedAt ? '<div class="text-secondary">Result received ' + esc(Staff.formatDate(av.resultReceivedAt)) + '</div>' : '') +
+                    '</div>';
+            }
+            if (av.providerVerificationId) {
+                html += '<div class="small text-secondary mt-1">Prembly reference: <span class="font-monospace user-select-all">' + esc(av.providerVerificationId) + '</span></div>';
+            }
             return html;
         }
 
