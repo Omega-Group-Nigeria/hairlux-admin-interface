@@ -214,6 +214,7 @@ var NavConfig = window.NavConfig || (() => {
                 { label: "Partners", href: "partners.html", permission: read("partners:read") },
                 { label: "Bookings", href: "partner-bookings.html", permission: read("partners:read") },
                 { label: "Payouts", href: "partner-payouts.html", permission: read("partners:read") },
+                { label: "Reviews", href: "partner-reviews.html", permission: read("partners:read") },
                 { label: "Complaints & Announcements", href: "partner-complaints.html", permission: read("partners:read") },
                 { label: "Settings", href: "partner-settings.html", permission: read("partners:read") },
             ],

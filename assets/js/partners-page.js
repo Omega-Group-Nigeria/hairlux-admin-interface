@@ -62,6 +62,10 @@
             $('top-partners').innerHTML = o.topPartners.length ? o.topPartners.map(function (t) {
                 return '<a href="#" class="list-group-item list-group-item-action d-flex" data-open="' + esc(t.partnerId) + '"><span>' + esc(t.businessName) + '</span><span class="ms-auto text-secondary">' + t.bookings + ' bookings · ' + U.naira(t.value) + '</span></a>';
             }).join('') : '<div class="list-group-item text-secondary">No completed bookings in this period.</div>';
+            $('top-rated').innerHTML = o.highestRatedPartners.length ? o.highestRatedPartners.map(function (t) {
+                return '<a href="#" class="list-group-item list-group-item-action d-flex" data-open="' + esc(t.partnerId) + '"><span>' + esc(t.businessName) + (t.isCertified ? ' ' + U.CERTIFIED : '') + '</span><span class="ms-auto text-secondary">' + U.rating({ average: t.rating, count: t.reviews }) + (t.score != null ? ' · score ' + t.score : '') + '</span></a>';
+            }).join('') : '<div class="list-group-item text-secondary">No partner has 3 or more reviews yet.</div>';
+            $('kpi-active-sub').textContent = o.partners.live + ' live now, ' + o.partners.suspended + ' suspended, ' + o.partners.certified + ' certified';
             $('top-services').innerHTML = o.mostBookedServices.length ? o.mostBookedServices.map(function (s) {
                 return '<div class="list-group-item d-flex"><span>' + esc(s.name) + '</span><span class="ms-auto text-secondary">' + s.bookings + '</span></div>';
             }).join('') : '<div class="list-group-item text-secondary">No completed bookings in this period.</div>';
@@ -85,7 +89,8 @@
             if (_tab === '@services') return renderServices(await Partners.services({ status: 'PENDING_REVIEW', page: _page, limit: 50 }));
             if (_tab === '@changes') return renderChanges(await Partners.changeRequests('PENDING'));
             var res = await Partners.list({
-                status: _tab || undefined, search: $('f-search').value.trim() || undefined, categoryId: $('f-category').value || undefined, page: _page, limit: 25,
+                status: _tab || undefined, search: $('f-search').value.trim() || undefined, categoryId: $('f-category').value || undefined,
+                isCertified: $('f-certified').value || undefined, sort: $('f-sort').value || undefined, page: _page, limit: 25,
             });
             renderPartners(res);
         } catch (e) {
@@ -103,8 +108,8 @@
     function renderPartners(res) {
         pager(res.meta);
         $('results-label').textContent = res.meta.total + ' partner' + (res.meta.total === 1 ? '' : 's');
-        $('list-head').innerHTML = '<tr><th>Business</th><th>Owner</th><th>Location</th><th>Status</th><th>Checks</th><th>Submitted</th><th class="text-end">Bookings</th><th></th></tr>';
-        if (!res.data.length) { $('list-body').innerHTML = '<tr><td colspan="8" class="text-center text-secondary py-5">No partners here.</td></tr>'; return; }
+        $('list-head').innerHTML = '<tr><th>Business</th><th>Owner</th><th>Location</th><th>Status</th><th>Rating &amp; score</th><th>Checks</th><th>Submitted</th><th class="text-end">Bookings</th><th></th></tr>';
+        if (!res.data.length) { $('list-body').innerHTML = '<tr><td colspan="9" class="text-center text-secondary py-5">No partners here.</td></tr>'; return; }
         $('list-body').innerHTML = res.data.map(function (p) {
             var live = p.status === 'ACTIVE' ? '<div class="small mt-1 ' + (p.isLive ? 'text-green' : 'text-secondary') + '">' + (p.isLive ? '● Live' : 'Offline') + '</div>' : '';
             return '<tr>' +
@@ -113,6 +118,7 @@
                 '<td><div>' + esc(p.owner.name) + '</div><div class="small text-secondary">' + esc(p.owner.email) + '</div></td>' +
                 '<td>' + esc([p.city, p.state].filter(Boolean).join(', ') || '-') + '</td>' +
                 '<td>' + U.badge(U.STATUS, p.status) + live + '</td>' +
+                '<td><div>' + U.rating(p.rating) + '</div><div class="small text-secondary">' + (p.score != null ? 'Score ' + p.score : 'No score yet') + (p.isCertified ? ' ' + U.CERTIFIED : '') + '</div></td>' +
                 '<td><div class="small">Visit: ' + U.badge(INSPECTION, p.inspectionStatus) + '</div><div class="small mt-1">CAC: ' + U.badge(CAC, p.cacStatus) + '</div></td>' +
                 '<td>' + (p.submittedAt ? U.date(p.submittedAt) : '<span class="text-secondary">Not yet</span>') + '</td>' +
                 '<td class="text-end">' + p.bookings + '</td>' +
@@ -178,7 +184,7 @@
         var p = _partner;
         $('partner-title').innerHTML = esc(p.businessName) + ' <span class="text-secondary small">' + esc(p.reference) + '</span> ' + U.badge(U.STATUS, p.status) +
             (p.status === 'ACTIVE' ? ' <span class="badge ' + (p.isLive ? 'bg-green' : 'bg-secondary-lt') + '">' + (p.isLive ? 'Live' : 'Offline') + '</span>' : '') +
-            (p.isPremium ? ' <span class="badge bg-purple-lt">Premium</span>' : '');
+            (p.isPremium ? ' <span class="badge bg-purple-lt">Premium</span>' : '') + (p.isCertified ? ' ' + U.CERTIFIED : '');
         var h = [];
         if (p.statusReason && p.status !== 'ACTIVE') h.push('<div class="alert alert-' + (p.status === 'SUSPENDED' || p.status === 'REJECTED' ? 'danger' : 'warning') + '"><strong>Last message to the partner:</strong> ' + esc(p.statusReason) + '</div>');
         if (p.openComplaints) h.push('<div class="alert alert-warning">' + p.openComplaints + ' open complaint' + (p.openComplaints === 1 ? '' : 's') + '. <a href="partner-complaints.html?partnerId=' + esc(p.id) + '">Open complaints</a></div>');
@@ -219,6 +225,9 @@
             (cac.registeredName ? '<div class="small">CAC name: ' + esc(cac.registeredName) + (cac.companyStatus ? ' (' + esc(cac.companyStatus) + ')' : '') + '</div>' : '') +
             (cac.ownerListed != null ? '<div class="small">Owner listed with CAC: ' + (cac.ownerListed ? 'yes' : '<span class="text-danger">no</span>') + '</div>' : '') +
             (cac.checkedAt ? '<div class="small text-secondary">Checked ' + U.dateTime(cac.checkedAt) + '</div>' : '') + cacBtn + '</div></div></div></div>');
+
+        // Performance (Phase 2): score, rating and Hairlux Certified
+        h.push(performanceSection(p.performance, p.id));
 
         // Documents
         h.push('<h3 class="mb-2">Documents</h3>' + (p.documents.length ? '<div class="table-responsive mb-3"><table class="table table-sm"><tbody>' + p.documents.map(function (d) {
@@ -284,6 +293,35 @@
 
         $('partner-body').innerHTML = h.join('');
         renderFooter();
+    }
+
+    function performanceSection(perf, partnerId) {
+        if (!perf) return '';
+        var b = perf.breakdown || {};
+        var parts = (b.parts || []).map(function (x) {
+            return '<div class="mb-2"><div class="d-flex small"><span>' + esc(x.label) + '</span><span class="ms-auto text-secondary">' + x.points + ' of ' + x.weight + ' points</span></div>' +
+                '<div class="progress progress-sm"><div class="progress-bar" style="width:' + Math.max(0, Math.min(100, x.value)) + '%"></div></div></div>';
+        }).join('');
+        var inp = b.inputs ? '<div class="small text-secondary mt-1">Last ' + b.windowDays + ' days: ' + b.inputs.completed + ' completed, ' + b.inputs.failed + ' of ' + b.inputs.handled + ' rejected, cancelled by the partner or not accepted in time.</div>' : '';
+        var checks = (b.checks || []).map(function (c) {
+            return '<tr><td>' + (c.met ? '<span class="text-green">✓</span>' : '<span class="text-danger">✗</span>') + ' ' + esc(c.label) + '</td><td class="text-secondary">' + esc(c.required) + '</td><td class="text-end">' + esc(c.current) + '</td></tr>';
+        }).join('');
+        var cert = perf.isCertified
+            ? U.CERTIFIED + ' <span class="small text-secondary">since ' + U.date(perf.certifiedAt) + '</span>'
+            : '<span class="badge bg-secondary-lt">Not certified</span>' + (perf.certificationLostAt ? ' <span class="small text-secondary">lost ' + U.date(perf.certificationLostAt) + '</span>' : '');
+        return '<h3 class="mb-2">Performance</h3><div class="row mb-3">' +
+            '<div class="col-md-6"><div class="card card-sm"><div class="card-body">' +
+            '<div class="d-flex align-items-baseline mb-2"><div class="h1 mb-0 me-2">' + (perf.score != null ? perf.score : '-') + '</div><div class="text-secondary">/ 100 partner score</div></div>' +
+            parts + inp +
+            '<div class="small text-secondary mt-2">' + (perf.scoreUpdatedAt ? 'Updated ' + U.dateTime(perf.scoreUpdatedAt) + ' (hourly and after each review).' : 'Not worked out yet.') + ' <a href="#" data-act="recalc-score">Update now</a></div>' +
+            '</div></div></div>' +
+            '<div class="col-md-6"><div class="card card-sm"><div class="card-body">' +
+            '<div class="fw-semibold mb-1">Rating ' + U.rating(perf.rating) + '</div>' +
+            '<div class="mb-2"><a href="partner-reviews.html?partnerId=' + esc(partnerId) + '">Read reviews</a>' + (perf.hiddenReviews ? ' <span class="small text-secondary">(' + perf.hiddenReviews + ' hidden)</span>' : '') + '</div>' +
+            '<div class="fw-semibold mb-1">Hairlux Certified ' + cert + '</div>' +
+            (checks ? '<table class="table table-sm mb-0"><tbody>' + checks + '</tbody></table>' : '<div class="small text-secondary">Rules not checked yet.</div>') +
+            '<div class="small text-secondary mt-1">Given and removed automatically. Change the rules in Partner Settings.</div>' +
+            '</div></div></div></div>';
     }
 
     function renderFooter() {
@@ -391,6 +429,8 @@
                     'Adjust', 'btn-primary', async function () { var a = Number(val('ff-amount')); if (!a) throw new Error('Enter an amount other than 0.'); await Partners.adjust(id, a, req()); refreshAfter(await Partners.get(id)); });
             case 'save-notes':
                 return (async function () { try { refreshAfter(await Partners.update(id, { adminNotes: $('admin-notes').value })); showAlert('Notes saved.', 'success'); } catch (e) { showAlert(e.message); } })();
+            case 'recalc-score':
+                return (async function () { try { await Partners.recalculateScore(id); refreshAfter(await Partners.get(id)); showAlert('Score updated.', 'success'); } catch (e) { showAlert(e.message); } })();
             case 'premium':
                 return (async function () { try { refreshAfter(await Partners.update(id, { isPremium: !p.isPremium })); } catch (e) { showAlert(e.message); } })();
         }
@@ -441,6 +481,8 @@
     });
     $('f-search').addEventListener('input', function () { clearTimeout(_searchTimer); _searchTimer = setTimeout(function () { _page = 1; load(); }, 300); });
     $('f-category').addEventListener('change', function () { _page = 1; load(); });
+    $('f-certified').addEventListener('change', function () { _page = 1; load(); });
+    $('f-sort').addEventListener('change', function () { _page = 1; load(); });
     $('f-period').addEventListener('change', loadOverview);
     $('btn-prev').addEventListener('click', function () { if (_page > 1) { _page--; load(); } });
     $('btn-next').addEventListener('click', function () { if (_meta && _page < _meta.totalPages) { _page++; load(); } });
