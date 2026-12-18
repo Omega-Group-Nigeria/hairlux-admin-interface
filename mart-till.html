@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#182433" />
+    <title>Hairlux Mart | Till</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+        body { background: var(--tblr-bg-surface-secondary); }
+        .till { height: calc(100vh - 56px); }
+        .till .col-cart { display: flex; flex-direction: column; min-height: 0; }
+        .cart-scroll { overflow-y: auto; flex: 1 1 auto; min-height: 120px; }
+        #scan { font-size: 1.25rem; }
+        .qty-input { width: 64px; }
+        .total-box { font-size: 2rem; font-weight: 700; }
+        .pay-btn.active { outline: 3px solid var(--tblr-primary); }
+        #scan-msg { min-height: 1.4em; }
+        @media (max-width: 991px) { .till { height: auto; } }
+        @media print {
+            body * { visibility: hidden; }
+            #print-area, #print-area * { visibility: visible; }
+            #print-area { position: absolute; left: 0; top: 0; width: 72mm; font-family: monospace; font-size: 11px; }
+        }
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <header class="navbar navbar-dark bg-dark d-print-none" style="height:56px">
+        <div class="container-fluid">
+            <span class="navbar-brand"><img src="assets/img/logo-side-white.webp" alt="Hairlux" width="90"> <span class="ms-2 fw-normal">Mart till</span></span>
+            <div class="d-flex align-items-center gap-3 text-white small">
+                <span id="who"></span>
+                <a href="mart.html" class="btn btn-sm btn-outline-light" id="link-back" hidden>Back office</a>
+                <a href="staff-portal.html" class="btn btn-sm btn-outline-light" id="link-portal" hidden>Staff portal</a>
+                <button class="btn btn-sm btn-outline-light" id="btn-my-sales">My sales today</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="container-fluid py-3 d-print-none">
+        <div id="blocked" class="alert alert-danger" hidden></div>
+        <div class="row g-3 till" id="till">
+            <!-- Left: scan & search -->
+            <div class="col-lg-5 d-flex flex-column">
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <label class="form-label">Scan a barcode</label>
+                        <input class="form-control font-monospace" id="scan" placeholder="Scan here (or type the code and press Enter)" autocomplete="off" autofocus>
+                        <div class="small mt-1" id="scan-msg"></div>
+                    </div>
+                </div>
+                <div class="card flex-fill" style="min-height:0">
+                    <div class="card-body d-flex flex-column" style="min-height:0">
+                        <label class="form-label">No barcode? Search</label>
+                        <input type="search" class="form-control mb-2" id="search" placeholder="Product name, brand or SKU" autocomplete="off">
+                        <div class="list-group list-group-flush overflow-auto" id="results" style="min-height:0"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: cart & payment -->
+            <div class="col-lg-7 col-cart">
+                <div class="card col-cart flex-fill" style="min-height:0">
+                    <div class="card-header"><h3 class="card-title">Sale</h3><div class="card-actions"><button class="btn btn-sm btn-ghost-danger" id="btn-clear">Clear sale</button></div></div>
+                    <div class="cart-scroll">
+                        <table class="table table-vcenter card-table">
+                            <thead><tr><th>Item</th><th class="text-end">Price</th><th class="text-center">Qty</th><th class="text-end">Amount</th><th></th></tr></thead>
+                            <tbody id="cart"></tbody>
+                        </table>
+                    </div>
+                    <div class="card-footer">
+                        <div class="row g-2 align-items-end mb-2">
+                            <div class="col-4"><label class="form-label small mb-1">Discount (₦)</label><input type="number" class="form-control" id="discount" min="0" step="0.01" placeholder="0"></div>
+                            <div class="col-8 text-end">
+                                <div class="small text-secondary" id="subtotal-line"></div>
+                                <div class="total-box" id="total">₦0</div>
+                            </div>
+                        </div>
+                        <div class="btn-group w-100 mb-2" id="pay-methods">
+                            <button class="btn pay-btn active" data-pay="CASH">Cash</button>
+                            <button class="btn pay-btn" data-pay="TRANSFER">Transfer</button>
+                            <button class="btn pay-btn" data-pay="CARD">Card (POS)</button>
+                        </div>
+                        <div class="row g-2 mb-2" id="cash-row">
+                            <div class="col-6"><label class="form-label small mb-1">Cash given (₦)</label><input type="number" class="form-control" id="tendered" min="0" step="0.01"></div>
+                            <div class="col-6"><label class="form-label small mb-1">Change</label><div class="form-control-plaintext fw-bold fs-3" id="change">-</div></div>
+                        </div>
+                        <div class="row g-2 mb-2" id="ref-row" hidden>
+                            <div class="col-12"><label class="form-label small mb-1">Payment reference (from the POS slip or transfer)</label><input class="form-control" id="payref" maxlength="120"></div>
+                        </div>
+                        <details class="mb-2"><summary class="small text-secondary">Customer name, phone or note (optional)</summary>
+                            <div class="row g-2 mt-1">
+                                <div class="col-6"><input class="form-control form-control-sm" id="cust-name" maxlength="120" placeholder="Customer name"></div>
+                                <div class="col-6"><input class="form-control form-control-sm" id="cust-phone" maxlength="30" placeholder="Phone"></div>
+                                <div class="col-12"><input class="form-control form-control-sm" id="note" maxlength="500" placeholder="Note"></div>
+                            </div>
+                        </details>
+                        <div class="text-danger small mb-2" id="sale-error" hidden></div>
+                        <button class="btn btn-success btn-lg w-100" id="btn-pay" disabled>Complete sale</button>
+                        <div class="small text-secondary mt-1 text-center">Shortcut: F9 completes the sale. Esc puts the cursor back in the scan box.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt after a sale -->
+    <div class="modal modal-blur fade" id="m-done" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-body" id="done-body"></div>
+                <div class="modal-footer"><button class="btn" id="btn-print">Print receipt</button><button class="btn btn-primary" id="btn-next-sale">Next sale</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- My sales -->
+    <div class="modal modal-blur fade" id="m-mine" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">My sales today</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="mine-body"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="print-area"></div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="assets/js/api-utils/mart.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="assets/js/mart-till.js"></script>
+</body>
+
+</html>

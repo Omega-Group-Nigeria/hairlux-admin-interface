@@ -67,6 +67,11 @@ var Layout = window.Layout || (() => {
             return '<span class="badge bg-warning text-dark ms-auto nav-marketplace-badge" hidden ' +
                 'aria-label="Vendors and products waiting for review, stock deliveries and take-back requests at the Receiving Center, and payouts to approve"></span>';
         }
+        if (item.badge === "martReorder") {
+            // Mart products at or below their reorder level; filled by refreshMartBadge().
+            return '<span class="badge bg-warning text-dark ms-auto nav-mart-badge" hidden ' +
+                'aria-label="Mart products to reorder"></span>';
+        }
         if (item.badge === "agentsPending") {
             // Agent applications, withdrawals and earnings waiting; filled by refreshAgentsBadge().
             return '<span class="badge bg-warning text-dark ms-auto nav-agents-badge" hidden ' +
@@ -178,6 +183,23 @@ var Layout = window.Layout || (() => {
             const raw = await res.json().catch(function () { return {}; });
             const d = raw.data !== undefined ? raw.data : raw;
             show(((d.agents || {}).PENDING || 0) + ((d.pendingWithdrawals || {}).count || 0) + (d.daysAwaitingApproval || 0));
+        } catch (_) {
+            show(0);
+        }
+    }
+
+    async function refreshMartBadge() {
+        const els = document.querySelectorAll(".nav-mart-badge");
+        const show = function (n) {
+            els.forEach(function (el) { el.hidden = n <= 0; el.textContent = n <= 0 ? "" : (n > 99 ? "99+" : String(n)); });
+        };
+        if (!els.length || typeof RBAC === "undefined" || !RBAC.can || !RBAC.can("mart:read")) return show(0);
+        try {
+            const res = await Auth.fetch("/mart/overview");
+            if (!res || !res.ok) return show(0);
+            const raw = await res.json().catch(function () { return {}; });
+            const d = raw.data !== undefined ? raw.data : raw;
+            show(d.needsReorder || 0);
         } catch (_) {
             show(0);
         }
@@ -431,6 +453,7 @@ var Layout = window.Layout || (() => {
         refreshCommissionApprovalBadge();
         refreshMarketplaceBadge();
         refreshAgentsBadge();
+        refreshMartBadge();
     });
 
     return {

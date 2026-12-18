@@ -280,6 +280,7 @@ function applyModuleVisibility() {
   var hasBookingsAccess = hasPerm('staff-portal:bookings');
   var hasInventoryAccess = hasPerm('staff-portal:inventory');
   var hasSalesAccess = hasPerm('staff-portal:sales');
+  var hasMartTill = hasPerm('mart:sell');
   // Dev Feedback Round 9, items #1/#7: Staff.commissionRate (flat rate)
   // removed everywhere in favor of Compensation Plan only -- this nav
   // section now shows purely based on whether a plan is assigned.
@@ -294,9 +295,11 @@ function applyModuleVisibility() {
   if (bookingsNav) bookingsNav.style.display = hasBookingsAccess ? '' : 'none';
   if (inventoryNav) inventoryNav.style.display = hasInventoryAccess ? '' : 'none';
   if (salesNav) salesNav.style.display = hasSalesAccess ? '' : 'none';
+  var martTillNav = document.getElementById('sb-nav-mart-till');
+  if (martTillNav) martTillNav.style.display = hasMartTill ? '' : 'none';
 
   var authorizedSec = document.getElementById('sb-sec-authorized');
-  if (authorizedSec) authorizedSec.style.display = (hasBookingsAccess || hasInventoryAccess || hasSalesAccess) ? '' : 'none';
+  if (authorizedSec) authorizedSec.style.display = (hasBookingsAccess || hasInventoryAccess || hasSalesAccess || hasMartTill) ? '' : 'none';
 
   var commissionSec = document.getElementById('sb-sec-commission');
   if (commissionSec) commissionSec.style.display = hasCommission ? '' : 'none';
