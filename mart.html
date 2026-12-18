@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Mart</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+
+
+        <div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="row g-2 align-items-center">
+                        <div class="col">
+                            <div class="page-pretitle">What we sell</div>
+                            <h2 class="page-title">Mart</h2>
+                            <div class="text-secondary small">Stock, suppliers, restocks, stock counts and till sales for the Hairlux Mart store.</div>
+                        </div>
+                        <div class="col-auto btn-list">
+                            <a href="mart-till.html" class="btn btn-success" data-perm="mart:sell">Open till</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-body">
+                <div class="container-xl">
+                    <div id="page-alert"></div>
+                    <div class="card">
+                        <div class="card-header">
+                            <ul class="nav nav-tabs card-header-tabs flex-nowrap overflow-auto" id="tabs">
+                                <li class="nav-item"><a class="nav-link text-nowrap active" href="#overview" data-tab="overview">Overview</a></li>
+                                <li class="nav-item"><a class="nav-link text-nowrap" href="#products" data-tab="products">Products</a></li>
+                                <li class="nav-item"><a class="nav-link text-nowrap" href="#restock" data-tab="restock">Restock</a></li>
+                                <li class="nav-item"><a class="nav-link text-nowrap" href="#suppliers" data-tab="suppliers">Suppliers</a></li>
+                                <li class="nav-item"><a class="nav-link text-nowrap" href="#counts" data-tab="counts">Stock counts</a></li>
+                                <li class="nav-item"><a class="nav-link text-nowrap" href="#sales" data-tab="sales">Sales</a></li>
+                                <li class="nav-item"><a class="nav-link text-nowrap" href="#history" data-tab="history">Stock history</a></li>
+                                <li class="nav-item"><a class="nav-link text-nowrap" href="#reports" data-tab="reports">Reports</a></li>
+                            </ul>
+                        </div>
+
+                        <!-- Overview -->
+                        <div class="card-body" id="pane-overview">
+                            <div class="row row-cards mb-3" id="ov-kpis"></div>
+                            <div class="row row-cards">
+                                <div class="col-lg-7">
+                                    <div class="card">
+                                        <div class="card-header"><h3 class="card-title">Reorder now</h3><div class="card-actions"><a href="#reports" class="small">Full reorder list</a></div></div>
+                                        <div class="table-responsive"><table class="table table-vcenter card-table table-sm">
+                                            <thead><tr><th>Product</th><th class="text-end">In stock</th><th class="text-end">Reorder at</th><th class="text-end">Order</th><th>Supplier</th></tr></thead>
+                                            <tbody id="ov-reorder"></tbody></table></div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-5">
+                                    <div class="card mb-3">
+                                        <div class="card-header"><h3 class="card-title">Sales, last 7 days</h3></div>
+                                        <div class="card-body" id="ov-week"></div>
+                                    </div>
+                                    <div class="card">
+                                        <div class="card-header"><h3 class="card-title">Expired or expiring in 30 days</h3></div>
+                                        <div class="table-responsive"><table class="table table-vcenter card-table table-sm">
+                                            <thead><tr><th>Product</th><th>Batch</th><th>Expires</th><th class="text-end">Qty</th></tr></thead>
+                                            <tbody id="ov-expiry"></tbody></table></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Products -->
+                        <div id="pane-products" hidden>
+                            <div class="card-body border-bottom py-3">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-4"><input type="search" class="form-control" id="p-search" placeholder="Name, brand, SKU, or scan a barcode"></div>
+                                    <div class="col-md-2"><select class="form-select" id="p-category"><option value="">All categories</option></select></div>
+                                    <div class="col-md-2"><select class="form-select" id="p-stock"><option value="all">Any stock</option><option value="low">Low or out</option><option value="out">Out of stock</option><option value="in">In stock</option></select></div>
+                                    <div class="col-md-2"><select class="form-select" id="p-status"><option value="active">On sale</option><option value="inactive">Switched off</option><option value="all">All</option></select></div>
+                                    <div class="col-md-auto ms-auto btn-list">
+                                        <button class="btn" id="btn-labels" title="Tick products first">Print labels</button>
+                                        <button class="btn btn-primary" id="btn-add-product" data-perm="mart:manage">Add product</button>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th class="w-1"><input type="checkbox" class="form-check-input" id="p-all" title="Select all for labels"></th><th>Product</th><th>Barcode</th><th>Category</th><th class="text-end">Price</th><th class="text-end">Avg cost</th><th class="text-end">In stock</th><th class="text-end">Value (cost)</th><th></th></tr></thead>
+                                    <tbody id="p-body"></tbody>
+                                </table>
+                            </div>
+                            <div class="card-footer d-flex align-items-center">
+                                <div class="text-secondary small" id="p-page-label"></div>
+                                <div class="ms-auto btn-list"><button class="btn btn-sm" id="p-prev">Previous</button><button class="btn btn-sm" id="p-next">Next</button></div>
+                            </div>
+                        </div>
+
+                        <!-- Restock -->
+                        <div id="pane-restock" hidden>
+                            <div class="card-body border-bottom py-3 d-flex align-items-center gap-2">
+                                <div class="text-secondary small">Record each delivery from a supplier. Stock goes up, each line keeps its batch and expiry date, and the product's average cost is updated.</div>
+                                <button class="btn btn-primary ms-auto text-nowrap" id="btn-new-restock" data-perm="mart:manage">Receive stock</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th>Reference</th><th>Received</th><th>Supplier</th><th>Invoice</th><th class="text-end">Products</th><th class="text-end">Units</th><th class="text-end">Total cost</th><th>By</th><th></th></tr></thead>
+                                    <tbody id="r-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Suppliers -->
+                        <div id="pane-suppliers" hidden>
+                            <div class="card-body border-bottom py-3 d-flex"><button class="btn btn-primary ms-auto" id="btn-add-supplier" data-perm="mart:manage">Add supplier</button></div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th>Supplier</th><th>Contact</th><th class="text-end">Products</th><th class="text-end">Deliveries</th><th class="text-end">Bought (total)</th><th>Last delivery</th><th></th></tr></thead>
+                                    <tbody id="s-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Stock counts -->
+                        <div id="pane-counts" hidden>
+                            <div class="card-body border-bottom py-3 d-flex align-items-center gap-2">
+                                <div class="text-secondary small">A stock count notes what the system expects; you count the shelves (scan or type); finishing it corrects the stock. Sales made while counting are kept. Products you don't count are left as they are.</div>
+                                <button class="btn btn-primary ms-auto text-nowrap" id="btn-new-count" data-perm="mart:manage">Start a count</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th>Count</th><th>Status</th><th class="text-end">Products</th><th class="text-end">Counted</th><th class="text-end">Differences</th><th class="text-end">Value of difference</th><th>Started</th><th></th></tr></thead>
+                                    <tbody id="c-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Sales -->
+                        <div id="pane-sales" hidden>
+                            <div class="card-body border-bottom py-3">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-3"><input type="search" class="form-control" id="sa-search" placeholder="Receipt number or customer"></div>
+                                    <div class="col-md-2"><input type="date" class="form-control" id="sa-from" title="From"></div>
+                                    <div class="col-md-2"><input type="date" class="form-control" id="sa-to" title="To"></div>
+                                    <div class="col-md-2"><select class="form-select" id="sa-pay"><option value="">Any payment</option><option value="CASH">Cash</option><option value="TRANSFER">Transfer</option><option value="CARD">Card (POS)</option></select></div>
+                                    <div class="col-md-2"><select class="form-select" id="sa-status"><option value="">Completed and voided</option><option value="COMPLETED">Completed</option><option value="VOIDED">Voided</option></select></div>
+                                </div>
+                                <div class="mt-2 small" id="sa-totals"></div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th>Receipt</th><th>Time</th><th class="text-end">Items</th><th>Payment</th><th class="text-end">Total</th><th class="text-end">Profit</th><th>Cashier</th><th></th></tr></thead>
+                                    <tbody id="sa-body"></tbody>
+                                </table>
+                            </div>
+                            <div class="card-footer d-flex align-items-center">
+                                <div class="text-secondary small" id="sa-page-label"></div>
+                                <div class="ms-auto btn-list"><button class="btn btn-sm" id="sa-prev">Previous</button><button class="btn btn-sm" id="sa-next">Next</button></div>
+                            </div>
+                        </div>
+
+                        <!-- Stock history -->
+                        <div id="pane-history" hidden>
+                            <div class="card-body border-bottom py-3">
+                                <div class="row g-2 align-items-center">
+                                    <div class="col-md-4"><select class="form-select" id="h-product"><option value="">All products</option></select></div>
+                                    <div class="col-md-2"><select class="form-select" id="h-type"><option value="">Any change</option><option value="RESTOCK">Restock</option><option value="SALE">Sale</option><option value="SALE_VOID">Voided sale</option><option value="ADJUSTMENT">Adjustment</option><option value="COUNT">Stock count</option></select></div>
+                                    <div class="col-md-2"><input type="date" class="form-control" id="h-from" title="From"></div>
+                                    <div class="col-md-2"><input type="date" class="form-control" id="h-to" title="To"></div>
+                                    <div class="col-md-auto ms-auto"><button class="btn" id="h-export">Download CSV</button></div>
+                                </div>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th>When</th><th>Product</th><th>Change</th><th class="text-end">Qty</th><th class="text-end">Stock after</th><th>Reason</th><th>By</th></tr></thead>
+                                    <tbody id="h-body"></tbody>
+                                </table>
+                            </div>
+                            <div class="card-footer d-flex align-items-center">
+                                <div class="text-secondary small" id="h-page-label"></div>
+                                <div class="ms-auto btn-list"><button class="btn btn-sm" id="h-prev">Previous</button><button class="btn btn-sm" id="h-next">Next</button></div>
+                            </div>
+                        </div>
+
+                        <!-- Reports -->
+                        <div class="card-body" id="pane-reports" hidden>
+                            <div class="d-flex flex-wrap gap-2 align-items-center mb-3">
+                                <div class="btn-group" role="group" id="rep-switch">
+                                    <button class="btn active" data-rep="reorder">Reorder list</button>
+                                    <button class="btn" data-rep="sales">Sales &amp; profit</button>
+                                    <button class="btn" data-rep="value">Stock value</button>
+                                    <button class="btn" data-rep="expiry">Expiry</button>
+                                </div>
+                                <div class="ms-auto d-flex gap-2 align-items-center d-none" id="rep-range">
+                                    <input type="date" class="form-control" id="rep-from"><span>to</span><input type="date" class="form-control" id="rep-to">
+                                </div>
+                                <button class="btn" id="rep-print">Print</button>
+                            </div>
+                            <div id="rep-body"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product add / edit -->
+    <div class="modal modal-blur fade" id="m-product" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="pf-title">Product</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8"><label class="form-label required">Name</label><input class="form-control" id="pf-name" maxlength="200"></div>
+                        <div class="col-md-4"><label class="form-label">Brand</label><input class="form-control" id="pf-brand" maxlength="80"></div>
+                        <div class="col-md-6"><label class="form-label">Barcode</label><input class="form-control font-monospace" id="pf-barcode" maxlength="64" placeholder="Scan the product's barcode" autocomplete="off">
+                            <label class="form-check mt-1" id="pf-gen-wrap"><input class="form-check-input" type="checkbox" id="pf-gen"><span class="form-check-label small">No barcode: make an in-store one to print</span></label></div>
+                        <div class="col-md-3"><label class="form-label">Category</label><input class="form-control" id="pf-category" list="pf-cats" maxlength="80"><datalist id="pf-cats"></datalist></div>
+                        <div class="col-md-3"><label class="form-label">Unit</label><input class="form-control" id="pf-unit" maxlength="30" placeholder="e.g. bottle"></div>
+                        <div class="col-md-4"><label class="form-label required">Selling price (₦)</label><input type="number" class="form-control" id="pf-price" min="0" step="0.01"></div>
+                        <div class="col-md-4"><label class="form-label">Reorder when stock is at</label><input type="number" class="form-control" id="pf-reorder" min="0" value="5"></div>
+                        <div class="col-md-4"><label class="form-label">Usual order quantity</label><input type="number" class="form-control" id="pf-reorderqty" min="1" placeholder="Optional"></div>
+                        <div class="col-md-6"><label class="form-label">Supplier</label><select class="form-select" id="pf-supplier"><option value="">None</option></select></div>
+                        <div class="col-md-6 d-flex align-items-end gap-3">
+                            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="pf-expiry"><span class="form-check-label">Track expiry dates</span></label>
+                            <label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="pf-active" checked><span class="form-check-label">On sale</span></label>
+                        </div>
+                        <div class="col-12" id="pf-opening">
+                            <div class="row g-3">
+                                <div class="col-md-6"><label class="form-label">Stock already on the shelf</label><input type="number" class="form-control" id="pf-open-qty" min="0" placeholder="0"></div>
+                                <div class="col-md-6"><label class="form-label">Cost per unit of that stock (₦)</label><input type="number" class="form-control" id="pf-open-cost" min="0" step="0.01"></div>
+                                <div class="col-12 form-hint">Only when adding a product. After that, stock changes only through Receive stock, adjustments, stock counts and sales, so every change is recorded.</div>
+                            </div>
+                        </div>
+                        <div class="col-12"><label class="form-label">Picture</label><input type="file" class="form-control" id="pf-file" accept="image/png,image/jpeg,image/webp"><input type="hidden" id="pf-image"><div id="pf-image-preview" class="mt-2"></div></div>
+                        <div class="col-12"><label class="form-label">Description</label><textarea class="form-control" id="pf-desc" rows="2" maxlength="2000"></textarea></div>
+                    </div>
+                    <div class="text-danger small mt-2" id="pf-error" hidden></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-link link-danger me-auto" id="pf-delete" hidden>Delete</button><button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="pf-save">Save product</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Product detail -->
+    <div class="modal modal-blur fade" id="m-detail" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="d-title">Product</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="d-body"></div>
+                <div class="modal-footer"><button class="btn me-auto" id="d-label">Print labels</button><button class="btn" id="d-history">Full history</button><button class="btn" id="d-adjust" data-perm="mart:manage">Adjust stock</button><button class="btn btn-primary" id="d-edit" data-perm="mart:manage">Edit</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Adjust stock -->
+    <div class="modal modal-blur fade" id="m-adjust" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Adjust stock</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="fw-semibold" id="a-name"></div>
+                    <div class="mb-3 small text-secondary" id="a-now"></div>
+                    <div class="mb-3">
+                        <div class="btn-group w-100 mb-2"><input type="radio" class="btn-check" name="a-dir" id="a-out" value="-1" checked><label class="btn" for="a-out">Remove</label><input type="radio" class="btn-check" name="a-dir" id="a-in" value="1"><label class="btn" for="a-in">Add</label></div>
+                        <input type="number" class="form-control" id="a-qty" min="1" placeholder="How many"></div>
+                    <div class="mb-3"><label class="form-label">Reason</label><select class="form-select" id="a-reason">
+                        <option value="DAMAGED">Damaged</option><option value="EXPIRED">Expired</option><option value="LOST">Lost / missing</option><option value="THEFT">Theft</option>
+                        <option value="INTERNAL_USE">Used in-house</option><option value="RETURN_TO_SUPPLIER">Returned to supplier</option><option value="CUSTOMER_RETURN">Customer returned it</option><option value="FOUND">Found</option><option value="OTHER">Other</option></select></div>
+                    <div class="mb-1"><label class="form-label">Note</label><input class="form-control" id="a-note" maxlength="500"></div>
+                    <div class="text-danger small mt-2" id="a-error" hidden></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="a-save">Save</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receive stock -->
+    <div class="modal modal-blur fade" id="m-restock" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Receive stock</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4"><label class="form-label">Supplier</label><select class="form-select" id="rs-supplier"><option value="">Not recorded</option></select></div>
+                        <div class="col-md-4"><label class="form-label">Invoice number</label><input class="form-control" id="rs-invoice" maxlength="80"></div>
+                        <div class="col-md-4"><label class="form-label">Received</label><input type="datetime-local" class="form-control" id="rs-date"></div>
+                    </div>
+                    <div class="input-group mb-2">
+                        <input class="form-control" id="rs-find" placeholder="Scan a barcode, or type a product name and press Enter" autocomplete="off">
+                        <button class="btn" id="rs-find-btn">Find</button>
+                    </div>
+                    <div id="rs-matches" class="list-group mb-2"></div>
+                    <div class="table-responsive">
+                        <table class="table table-vcenter table-sm">
+                            <thead><tr><th>Product</th><th style="width:100px">Qty</th><th style="width:140px">Cost per unit (₦)</th><th style="width:120px">Batch</th><th style="width:160px">Expiry</th><th class="text-end">Line cost</th><th></th></tr></thead>
+                            <tbody id="rs-lines"></tbody>
+                            <tfoot><tr><th colspan="5" class="text-end">Total</th><th class="text-end" id="rs-total">₦0</th><th></th></tr></tfoot>
+                        </table>
+                    </div>
+                    <div class="mt-2"><label class="form-label">Notes</label><input class="form-control" id="rs-notes" maxlength="1000"></div>
+                    <div class="text-danger small mt-2" id="rs-error" hidden></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="rs-save">Receive stock</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Supplier -->
+    <div class="modal modal-blur fade" id="m-supplier" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="sf-title">Supplier</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-12"><label class="form-label required">Name</label><input class="form-control" id="sf-name" maxlength="150"></div>
+                        <div class="col-6"><label class="form-label">Contact person</label><input class="form-control" id="sf-contact" maxlength="100"></div>
+                        <div class="col-6"><label class="form-label">Phone</label><input class="form-control" id="sf-phone" maxlength="30"></div>
+                        <div class="col-12"><label class="form-label">Email</label><input type="email" class="form-control" id="sf-email"></div>
+                        <div class="col-12"><label class="form-label">Address</label><input class="form-control" id="sf-address" maxlength="300"></div>
+                        <div class="col-12"><label class="form-label">Notes</label><textarea class="form-control" id="sf-notes" rows="2" maxlength="1000"></textarea></div>
+                        <div class="col-12"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="sf-active" checked><span class="form-check-label">Active</span></label></div>
+                    </div>
+                    <div class="text-danger small mt-2" id="sf-error" hidden></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="sf-save">Save supplier</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start count -->
+    <div class="modal modal-blur fade" id="m-newcount" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title">Start a stock count</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="mb-3"><label class="form-label required">Name</label><input class="form-control" id="nc-name" maxlength="120"></div>
+                    <div class="mb-3"><label class="form-label">Products</label><select class="form-select" id="nc-category"><option value="">Every product on sale</option></select></div>
+                    <div class="mb-1"><label class="form-label">Notes</label><input class="form-control" id="nc-notes" maxlength="1000"></div>
+                    <div class="text-danger small mt-2" id="nc-error" hidden></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="nc-save">Start</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Count detail -->
+    <div class="modal modal-blur fade" id="m-count" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="cd-title">Stock count</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div id="cd-summary" class="mb-3"></div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6" id="cd-scanwrap"><div class="input-group"><input class="form-control font-monospace" id="cd-scan" placeholder="Scan each item (adds 1)" autocomplete="off"><button class="btn" id="cd-scan-btn">Add</button></div><div class="small mt-1" id="cd-scan-msg"></div></div>
+                        <div class="col-md-3"><input type="search" class="form-control" id="cd-filter" placeholder="Find in this count"></div>
+                        <div class="col-md-3"><select class="form-select" id="cd-show"><option value="">All products</option><option value="todo">Not counted yet</option><option value="diff">With a difference</option></select></div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-vcenter table-sm">
+                            <thead><tr><th>Product</th><th>Barcode</th><th class="text-end">Expected</th><th style="width:130px" class="text-end">Counted</th><th class="text-end">Difference</th><th class="text-end">Value</th></tr></thead>
+                            <tbody id="cd-lines"></tbody>
+                        </table>
+                    </div>
+                    <div class="text-danger small mt-2" id="cd-error" hidden></div>
+                </div>
+                <div class="modal-footer" id="cd-footer"><button class="btn btn-link link-danger me-auto" id="cd-cancel">Cancel count</button><button class="btn" id="cd-save">Save typed counts</button><button class="btn btn-primary" id="cd-complete">Finish and update stock</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sale / restock detail -->
+    <div class="modal modal-blur fade" id="m-view" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="v-title"></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body" id="v-body"></div>
+                <div class="modal-footer" id="v-footer"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="assets/js/api-utils/mart.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="assets/js/mart-page.js"></script>
+<script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>
