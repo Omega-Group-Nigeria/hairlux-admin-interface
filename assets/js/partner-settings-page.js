@@ -1,6 +1,6 @@
 /**
  * Partner Settings page (partner-settings.html): booking and payout rules,
- * review window and Hairlux Certified rules,
+ * review window and Hairlux Certified rules, automatic arrival,
  * commission rules (default and per category) and business categories.
  * Requires: auth.js, rbac.js, partners.js, tabler.min.js
  */
@@ -11,8 +11,9 @@
     var esc = U.esc;
     var P = { read: 'partners:read', manage: 'partners:manage_settings' };
     var NUM = ['acceptWindowMinutes', 'autoConfirmHours', 'earningsHoldDays', 'payoutMinimum', 'slotIntervalMinutes', 'minNoticeMinutes', 'maxAdvanceDays', 'customerFreeCancelHours', 'noShowRefundPercent',
-        'reviewWindowDays', 'scoreWindowDays', 'certificationMinScore', 'certificationMinRating', 'certificationMinReviews', 'certificationMinCompletedBookings'];
-    var BOOL = ['acceptingApplications', 'requireServiceReview'];
+        'reviewWindowDays', 'scoreWindowDays', 'certificationMinScore', 'certificationMinRating', 'certificationMinReviews', 'certificationMinCompletedBookings',
+        'arrivalRadiusMeters', 'arrivalWindowBeforeMinutes'];
+    var BOOL = ['acceptingApplications', 'requireServiceReview', 'autoArrivalEnabled'];
     var TEXT = ['payoutMethod', 'agreementVersion'];
     var _categories = [];
 
