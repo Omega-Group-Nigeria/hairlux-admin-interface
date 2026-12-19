@@ -43,6 +43,10 @@ const Roulette = (function () {
         revoke: (id, reason) => apiFetch(`${B}/codes/${id}/revoke`, body('POST', { reason })),
         revokeBatch: (batchLabel, reason) => apiFetch(`${B}/batches/revoke`, body('POST', { batchLabel, reason })),
         fulfil: (id, note) => apiFetch(`${B}/codes/${id}/fulfil`, body('POST', { note })),
+        campaigns: () => apiFetch(`${B}/campaigns`),
+        addCampaign: (p) => apiFetch(`${B}/campaigns`, body('POST', p)),
+        saveCampaign: (id, p) => apiFetch(`${B}/campaigns/${id}`, body('PUT', p)),
+        deleteCampaign: (id) => apiFetch(`${B}/campaigns/${id}`, { method: 'DELETE' }),
         /** Uploads a prize picture; resolves { url }. */
         uploadImage: async (file) => {
             const fd = new FormData();

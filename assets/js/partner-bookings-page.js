@@ -13,7 +13,7 @@
     var P = { read: 'partners:read', manage: 'partners:manage_bookings' };
     var EVENTS = {
         CREATED: 'Booked and paid', ACCEPTED: 'Accepted by the partner', REJECTED: 'Rejected by the partner', RESCHEDULED: 'Moved',
-        CANCELLED: 'Cancelled', EXPIRED: 'Not accepted in time (refunded)', CUSTOMER_ARRIVED: 'Customer said they arrived', CHECKED_IN: 'Checked in',
+        CANCELLED: 'Cancelled', EXPIRED: 'Not accepted in time (refunded)', CUSTOMER_ARRIVED: 'Customer said they arrived', CUSTOMER_ARRIVED_LOCATION: 'Customer arrived (phone location)', CHECKED_IN: 'Checked in',
         STARTED: 'Service started', COMPLETED: 'Marked done', NO_SHOW: 'Marked no-show', CONFIRMED: 'Confirmed (earnings released)', REFUNDED: 'Refunded',
     };
 
@@ -101,6 +101,7 @@
         }
         h.push('<h4 class="mt-3">History</h4><ul class="list-unstyled small mb-0">' + b.history.map(function (e) {
             var extra = e.type === 'RESCHEDULED' && e.data ? ' (' + U.dateTime(e.data.from) + ' → ' + U.dateTime(e.data.to) + ')' : '';
+            if (e.type === 'CUSTOMER_ARRIVED_LOCATION' && e.data && e.data.distanceMeters != null) extra = ' (' + Number(e.data.distanceMeters) + ' m away)';
             return '<li class="mb-1"><span class="text-secondary">' + U.dateTime(e.createdAt) + '</span> · ' + esc(EVENTS[e.type] || e.type) + extra + (e.note ? ': ' + esc(e.note) : '') + ' <span class="text-secondary">(' + esc((e.actorRole || '').toLowerCase()) + ')</span></li>';
         }).join('') + '</ul>');
         $('booking-body').innerHTML = h.join('');

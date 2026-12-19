@@ -89,6 +89,7 @@
                             <ul class="nav nav-tabs card-header-tabs" id="tabs">
                                 <li class="nav-item"><a class="nav-link active" href="#" data-tab="codes">Access codes</a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="winners">Winners <span class="badge bg-orange-lt ms-1" id="to-collect"></span></a></li>
+                                <li class="nav-item"><a class="nav-link" href="#" data-tab="campaigns">Banner QR campaigns</a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="prizes">Prizes</a></li>
                                 <li class="nav-item"><a class="nav-link" href="#" data-tab="settings">Settings</a></li>
                             </ul>
@@ -96,6 +97,7 @@
 
                         <!-- Codes / winners -->
                         <div id="pane-list">
+                            <div class="alert alert-info m-3 mb-0 py-2" id="campaign-filter" hidden>Showing players of <strong id="campaign-filter-name"></strong>. <a href="#" id="campaign-filter-clear">Show all codes</a></div>
                             <div class="card-body border-bottom py-3">
                                 <div class="row g-2 align-items-center">
                                     <div class="col-md-4"><input type="search" class="form-control" id="f-search" placeholder="Code, customer name, email, phone or batch"></div>
@@ -121,6 +123,20 @@
                             </div>
                         </div>
 
+                        <!-- Banner campaigns -->
+                        <div id="pane-campaigns" hidden>
+                            <div class="card-body border-bottom py-3 d-flex flex-wrap align-items-center gap-2">
+                                <div class="text-secondary small" style="flex:1 1 320px">One code or QR for a printed banner. Any customer signed in to the app can scan it once and always wins one of the campaign's prizes. The prizes you add are set aside from stock, and the campaign is full when they are all won.</div>
+                                <button class="btn btn-primary ms-auto text-nowrap" id="btn-add-campaign" data-perm="roulette:manage">New campaign</button>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-vcenter card-table">
+                                    <thead><tr><th>Campaign</th><th>Code</th><th>Status</th><th>Dates</th><th>Prizes</th><th class="text-end">Players</th><th class="text-end">Won</th><th></th></tr></thead>
+                                    <tbody id="campaign-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
                         <!-- Prizes -->
                         <div id="pane-prizes" hidden>
                             <div class="card-body border-bottom py-3 d-flex align-items-center">
@@ -129,7 +145,7 @@
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-vcenter card-table">
-                                    <thead><tr><th>Prize</th><th class="text-end">Quantity</th><th class="text-end">Won</th><th class="text-end">On codes</th><th class="text-end">Left</th><th></th></tr></thead>
+                                    <thead><tr><th>Prize</th><th class="text-end">Quantity</th><th class="text-end">Won</th><th class="text-end">On codes</th><th class="text-end">For campaigns</th><th class="text-end">Left</th><th></th></tr></thead>
                                     <tbody id="prize-body"></tbody>
                                 </table>
                             </div>
@@ -198,6 +214,33 @@
         </div>
     </div>
 
+    <div class="modal modal-blur fade" id="modal-campaign" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header"><h5 class="modal-title" id="cm-title">Banner campaign</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-7"><label class="form-label required">Name</label><input class="form-control" id="cm-name" maxlength="80" placeholder="e.g. Christmas banner, Ikeja mall"></div>
+                        <div class="col-md-5"><label class="form-label required">Code on the banner</label><input class="form-control font-monospace text-uppercase" id="cm-code" maxlength="30" placeholder="e.g. XMAS2026"><div class="form-hint">4 to 16 letters or digits. Customers can type it if they can't scan.</div></div>
+                        <div class="col-md-6"><label class="form-label required">Starts</label><input type="datetime-local" class="form-control" id="cm-start"></div>
+                        <div class="col-md-6"><label class="form-label required">Ends</label><input type="datetime-local" class="form-control" id="cm-end"><div class="form-hint">Spins not finished by then stop working.</div></div>
+                        <div class="col-md-3"><label class="form-label">Win from spin</label><input type="number" class="form-control" id="cm-min" min="1" max="50"></div>
+                        <div class="col-md-3"><label class="form-label">to spin</label><input type="number" class="form-control" id="cm-max" min="1" max="50"></div>
+                        <div class="col-md-6 d-flex align-items-end"><label class="form-check form-switch"><input class="form-check-input" type="checkbox" id="cm-active" checked><span class="form-check-label">On (customers can use the code)</span></label></div>
+                        <div class="col-12">
+                            <label class="form-label required">Prizes (everyone wins one)</label>
+                            <table class="table table-sm mb-1"><thead><tr><th>Prize</th><th style="width:140px">How many</th><th class="text-end" style="width:110px">Won so far</th><th style="width:40px"></th></tr></thead><tbody id="cm-prizes"></tbody></table>
+                            <button class="btn btn-sm" id="cm-add-prize">Add prize</button>
+                            <div class="form-hint" id="cm-total"></div>
+                        </div>
+                    </div>
+                    <div class="text-danger small mt-2" id="cm-error" hidden></div>
+                </div>
+                <div class="modal-footer"><button class="btn btn-link link-danger me-auto" id="btn-delete-campaign" hidden>Delete</button><button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="btn-save-campaign">Save campaign</button></div>
+            </div>
+        </div>
+    </div>
+
     <div class="modal modal-blur fade" id="modal-code" tabindex="-1">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -211,6 +254,8 @@
     <script src="assets/js/api-utils/auth.js"></script>
     <script src="assets/js/api-utils/rbac.js"></script>
     <script src="assets/js/api-utils/roulette.js"></script>
+    <!-- Makes the banner QR code in the browser -->
+    <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
     <script src="./assets/js/tabler.min.js"></script>
     <script src="assets/js/roulette-page.js"></script>
 <script src="assets/js/pwa.js" defer></script>

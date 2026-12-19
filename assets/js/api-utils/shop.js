@@ -271,6 +271,15 @@ const Shop = (() => {
         return raw; // { success, message, data }: success false when Fez refused the booking
     }
 
+    /** Courier and pickup Receiving Center of one order (changeable before it is booked or out for delivery). */
+    async function getDispatch(id) {
+        return apiFetch(`/admin/shop/orders/${id}/dispatch`);
+    }
+
+    async function setDispatch(id, payload) {
+        return apiFetch(`/admin/shop/orders/${id}/dispatch`, { method: "PUT", body: JSON.stringify(payload) });
+    }
+
     async function fezTrack(id) {
         return apiFetch(`/admin/shop/orders/${id}/fez`);
     }
@@ -387,6 +396,8 @@ const Shop = (() => {
         updateOrderStatus,
         recordOrderBalance,
         fezBook,
+        getDispatch,
+        setDispatch,
         fezTrack,
         fezSync,
         getProductImages,
