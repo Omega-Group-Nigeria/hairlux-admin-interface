@@ -9,6 +9,7 @@
     SP.Api = {
         // Products
         getProducts: function (params) { return Shop.getProducts(params); },
+        getProductStats: function (params) { return Shop.getProductStats(params); },
         getProduct: function (id) { return Shop.getProduct(id); },
         createProduct: function (formData) { return Shop.createProduct(formData); },
         updateProduct: function (id, formData) { return Shop.updateProduct(id, formData); },

@@ -54,7 +54,6 @@ function loadActiveSection() {
     if (State.currentSection === "products") {
         return Promise.all([
             loadProducts(),
-            loadProductStats(),
             loadCategoriesForFilters(),
         ]);
     }
@@ -77,7 +76,8 @@ function initProductEvents() {
         document.querySelectorAll("#product-status-tabs .nav-link").forEach(function (t) { t.classList.remove("active"); });
         tab.classList.add("active");
         State.product.status = tab.dataset.status;
-        loadProducts();
+        State.product.view = tab.dataset.view || "";
+        loadProducts({ skipStats: true });
     });
     var searchTimer;
     document.getElementById("product-filter-search").addEventListener("input", function () {
@@ -92,9 +92,9 @@ function initProductEvents() {
     document.getElementById("btn-product-clear").addEventListener("click", function () {
         document.getElementById("product-filter-search").value = "";
         document.getElementById("product-filter-category").value = "";
-        document.querySelector("#product-status-tabs .nav-link[data-status='']").classList.add("active");
-        document.querySelectorAll("#product-status-tabs .nav-link:not([data-status=''])").forEach(function (t) { t.classList.remove("active"); });
-        State.product = { status: "", search: "", categoryId: "" };
+        document.querySelectorAll("#product-status-tabs .nav-link").forEach(function (t) { t.classList.remove("active"); });
+        document.querySelector("#product-status-tabs .nav-link[data-status='']:not([data-view])").classList.add("active");
+        State.product = { status: "", view: "", search: "", categoryId: "" };
         loadProducts();
     });
     document.getElementById("products-tbody").addEventListener("click", function (e) {
@@ -179,7 +179,6 @@ function loadProductSection() {
     showSectionTableLoading("products");
     return Promise.all([
         loadProducts(),
-        loadProductStats(),
         loadCategoriesForFilters(),
     ]);
 }
@@ -204,25 +203,39 @@ function listTotal(result) {
     return result.meta && result.meta.total != null ? Number(result.meta.total) : result.items.length;
 }
 
+// The cards count over the same search and category as the list (2026-12-20).
+var productStatsSeq = 0;
 async function loadProductStats() {
+    var seq = ++productStatsSeq;
+    var ids = ["stat-products-total", "stat-products-active", "stat-products-inactive", "stat-products-out", "stat-products-expired"];
     try {
-        var all = await Api.getProducts({ limit: 1 });
-        var active = await Api.getProducts({ status: "ACTIVE", limit: 1 });
-        var inactive = await Api.getProducts({ status: "INACTIVE", limit: 1 });
-        document.getElementById("stat-products-total").textContent = listTotal(all);
-        document.getElementById("stat-products-active").textContent = listTotal(active);
-        document.getElementById("stat-products-inactive").textContent = listTotal(inactive);
+        var s = await Api.getProductStats({
+            search: State.product.search || undefined,
+            categoryId: State.product.categoryId || undefined,
+        });
+        if (seq !== productStatsSeq) return; // a newer filter is loading
+        var vals = [s.total, s.active, s.inactive, s.outOfStock, s.expired];
+        ids.forEach(function (id, i) { document.getElementById(id).textContent = vals[i] != null ? vals[i] : "-"; });
+        var parts = [];
+        if (State.product.search) parts.push('"' + State.product.search + '"');
+        if (State.product.categoryId) {
+            var cat = (State.categories || []).find(function (c) { return c.id === State.product.categoryId; });
+            parts.push(cat ? cat.name : "one category");
+        }
+        document.getElementById("product-filter-note").textContent = parts.length ? "Cards show products matching " + parts.join(" in ") : "";
     } catch (e) { console.warn(e); }
 }
 
 async function loadProducts(opts) {
     if (!(opts && opts.keepPage)) productsPager.reset();
+    if (!(opts && (opts.keepPage || opts.skipStats))) loadProductStats();
     setTableLoading("products-tbody", 7);
     document.getElementById("products-results-label").textContent = "Loading…";
     var tbody = document.getElementById("products-tbody");
     try {
         var result = await Api.getProducts({
             status: State.product.status || undefined,
+            view: State.product.view || undefined,
             search: State.product.search || undefined,
             categoryId: State.product.categoryId || undefined,
             page: productsPager.page,
@@ -252,6 +265,7 @@ async function openProductModal(id) {
     document.getElementById("product-description").value = "";
     document.getElementById("product-price").value = "";
     document.getElementById("product-stock").value = "";
+    document.getElementById("product-expiry").value = "";
     await loadCategoriesForFilters();
     if (id) {
         try {
@@ -261,6 +275,7 @@ async function openProductModal(id) {
             document.getElementById("product-category").value = p.categoryId || "";
             document.getElementById("product-price").value = p.price ?? "";
             document.getElementById("product-stock").value = p.stock ?? "";
+            document.getElementById("product-expiry").value = p.expiryDate || "";
             document.getElementById("product-status").value = p.status || "ACTIVE";
             State.editProductStatus = p.status || "ACTIVE";
             images.loadProduct(p);
@@ -299,6 +314,9 @@ async function saveProduct() {
     fd.append("categoryId", categoryId);
     fd.append("price", price);
     fd.append("stock", stock);
+    // Empty clears a date on edit; left out on create when blank.
+    var expiry = document.getElementById("product-expiry").value;
+    if (expiry || State.editProductId) fd.append("expiryDate", expiry);
     images.appendToFormData(fd);
     var btn = document.getElementById("btn-save-product");
     btn.disabled = true;

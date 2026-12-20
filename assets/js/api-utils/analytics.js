@@ -77,6 +77,57 @@ const Analytics = (() => {
     return apiFetch("/admin/analytics/dashboard");
   }
 
+  /** GET /admin/analytics/commerce: product sales, marketplace and partners (2026-12-20). */
+  async function getCommerce() {
+    return apiFetch("/admin/analytics/commerce");
+  }
+
+  function commerceStat(label, value, sub) {
+    return '<div class="col-6"><div class="text-secondary small">' + label + '</div>' +
+      '<div class="h3 mb-0">' + value + '</div>' +
+      (sub ? '<div class="text-secondary small">' + sub + '</div>' : '') + '</div>';
+  }
+  function commerceLine(label, value) {
+    return '<div class="d-flex justify-content-between small py-1 border-top"><span class="text-secondary">' + label + '</span><span class="fw-semibold">' + value + '</span></div>';
+  }
+
+  function renderCommerce(d) {
+    var row = document.getElementById("metric-commerce-row");
+    if (!row) return;
+    if (!d || d.scoped) { row.style.display = "none"; return; }
+    var money = formatCurrency;
+    var n = function (v) { return Number(v || 0).toLocaleString("en-NG"); };
+    var many = function (v, word) { return n(v) + " " + word + (Number(v) === 1 ? "" : "s"); };
+    var ps = d.productSales, mk = d.marketplace, pt = d.partners;
+    document.getElementById("commerce-product-sales").innerHTML =
+      '<div class="row g-3 mb-2">' +
+      commerceStat("Today", money(ps.today.revenue), n(ps.today.count) + " sale" + (ps.today.count === 1 ? "" : "s")) +
+      commerceStat("Last 30 days", money(ps.last30.revenue), n(ps.last30.count) + " sale" + (ps.last30.count === 1 ? "" : "s")) +
+      '</div>' +
+      commerceLine("Online shop (30 days)", money(ps.shop.last30.revenue) + " · " + many(ps.shop.last30.orders, "order")) +
+      commerceLine("Mart till (30 days)", money(ps.mart.last30.revenue) + " · " + many(ps.mart.last30.sales, "sale")) +
+      commerceLine("Salon products (30 days)", money(ps.salon.last30.revenue) + " · " + many(ps.salon.last30.sales, "sale")) +
+      commerceLine("Shop orders to fulfil", n(ps.shop.toFulfil));
+    document.getElementById("commerce-marketplace").innerHTML =
+      '<div class="row g-3 mb-2">' +
+      commerceStat("Vendor sales (30 days)", money(mk.last30.sales), n(mk.last30.orders) + " order" + (mk.last30.orders === 1 ? "" : "s")) +
+      commerceStat("Commission (30 days)", money(mk.last30.commission)) +
+      '</div>' +
+      commerceLine("Active sellers", n(mk.activeSellers)) +
+      commerceLine("Sellers awaiting review", n(mk.sellersAwaitingReview)) +
+      commerceLine("Products awaiting review", n(mk.productsAwaitingReview)) +
+      commerceLine("Open vendor orders", n(mk.openOrders));
+    document.getElementById("commerce-partners").innerHTML =
+      '<div class="row g-3 mb-2">' +
+      commerceStat("Bookings today", n(pt.today.bookings), money(pt.today.revenue)) +
+      commerceStat("Last 30 days", money(pt.last30.revenue), n(pt.last30.bookings) + " booking" + (pt.last30.bookings === 1 ? "" : "s")) +
+      '</div>' +
+      commerceLine("Commission (30 days)", money(pt.last30.commission)) +
+      commerceLine("Active partners", n(pt.active)) +
+      commerceLine("Awaiting review", n(pt.awaitingReview)) +
+      commerceLine("Upcoming bookings", n(pt.upcomingBookings));
+  }
+
   /**
    * GET /admin/analytics/revenue
    * @param {string} startDate  YYYY-MM-DD
@@ -404,6 +455,12 @@ const Analytics = (() => {
     const end   = today();
 
     try {
+      // The commerce row loads on its own: a failure there leaves the rest alone.
+      getCommerce().then(renderCommerce).catch(function (err) {
+        console.warn("[Analytics] commerce figures:", err);
+        var row = document.getElementById("metric-commerce-row");
+        if (row) row.querySelectorAll(".card-body").forEach(function (b) { b.innerHTML = '<div class="text-danger small">Could not load.</div>'; });
+      });
       const [dashData, revenueData, bookingData, recentBookings] = await Promise.all([
         getDashboard(),
         getRevenue(start, end),
@@ -423,6 +480,8 @@ const Analytics = (() => {
   // ─── Expose ──────────────────────────────────────────────────────────────────
   return {
     getDashboard,
+    getCommerce,
+    renderCommerce,
     getRevenue,
     getBookingTrends,
     getRecentBookings,
