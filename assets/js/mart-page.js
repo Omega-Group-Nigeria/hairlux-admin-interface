@@ -369,7 +369,7 @@
     function addRestockLine(p) {
         $('rs-matches').innerHTML = '';
         var existing = S.restockLines.find(function (l) { return l.product.id === p.id && !l.batchNumber && !l.expiryDate; });
-        if (existing) existing.quantity += 1;
+        if (existing) existing.quantity = (Number(existing.quantity) || 0) + 1;
         else S.restockLines.push({ product: p, quantity: 1, unitCost: p.lastCost != null ? p.lastCost : (p.averageCost || ''), batchNumber: '', expiryDate: '' });
         if (!$('rs-supplier').value && p.preferredSupplier) $('rs-supplier').value = p.preferredSupplier.id;
         renderRestockLines();
@@ -430,7 +430,7 @@
             if (l.unitCost === '' || !(Number(l.unitCost) >= 0)) return err('rs-error', 'Enter the cost per unit for ' + l.product.name + '.');
             if (l.product.trackExpiry && !l.expiryDate) return err('rs-error', 'Enter the expiry date for ' + l.product.name + '.');
         }
-        var total = S.restockLines.reduce(function (s, l) { return s + Number(l.quantity) * Number(l.unitCost); }, 0);
+        var total = S.restockLines.reduce(function (s, l) { return s + Number(l.quantity) * (Math.round(Number(l.unitCost) * 100) / 100); }, 0);
         if (!confirm('Receive ' + S.restockLines.length + ' line(s), total cost ' + money(total) + '? Stock goes up straight away.')) return;
         btn.disabled = true;
         try {
@@ -438,7 +438,7 @@
                 supplierId: $('rs-supplier').value || undefined, invoiceNumber: $('rs-invoice').value.trim() || undefined,
                 receivedAt: $('rs-date').value ? new Date($('rs-date').value).toISOString() : undefined, notes: $('rs-notes').value.trim() || undefined,
                 lines: S.restockLines.map(function (l) {
-                    return { productId: l.product.id, quantity: Number(l.quantity), unitCost: Number(l.unitCost), batchNumber: l.batchNumber.trim() || null, expiryDate: l.expiryDate || null };
+                    return { productId: l.product.id, quantity: Number(l.quantity), unitCost: Math.round(Number(l.unitCost) * 100) / 100, batchNumber: l.batchNumber.trim() || null, expiryDate: l.expiryDate || null };
                 }),
             });
             modal('m-restock').hide();
