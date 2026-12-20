@@ -113,6 +113,14 @@ const Shop = (() => {
         return product.imageUrl || product.image_url || "";
     }
 
+    async function getProductStats(params = {}) {
+        const q = new URLSearchParams();
+        if (params.categoryId) q.set("categoryId", params.categoryId);
+        if (params.search)     q.set("search", params.search);
+        const qs = q.toString();
+        return apiFetch("/admin/shop/products/stats" + (qs ? "?" + qs : ""));
+    }
+
     function normalizeProduct(product) {
         if (!product || typeof product !== "object") return product;
         const images = getProductImages(product);
@@ -159,6 +167,7 @@ const Shop = (() => {
         if (params.categoryId) q.set("categoryId", params.categoryId);
         if (params.search)     q.set("search", params.search);
         if (params.status)     q.set("status", params.status);
+        if (params.view)       q.set("view", params.view);
         if (params.page)       q.set("page", String(params.page));
         if (params.limit)      q.set("limit", String(params.limit));
         const qs   = q.toString();
@@ -381,6 +390,7 @@ const Shop = (() => {
         updateCategory,
         deleteCategory,
         getProducts,
+        getProductStats,
         getProduct,
         createProduct,
         updateProduct,
