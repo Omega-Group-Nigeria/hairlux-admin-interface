@@ -21,6 +21,14 @@
     <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
     <style>
         @import url("https://rsms.me/inter/inter.css");
+
+        /* Prices panel: same layout as Branches → Services (2026-12-20) */
+        .matrix-scroll { max-height: calc(100vh - 320px); overflow-y: auto; }
+        .matrix-scroll thead th { position: sticky; top: 0; z-index: 1; background: var(--tblr-bg-surface); box-shadow: 0 1px 0 var(--tblr-border-color); }
+        .matrix-row-off { opacity: .65; }
+        .matrix-price-input { max-width: 120px; }
+        #offcanvas-prices .offcanvas-body { padding-bottom: 0; display: flex; flex-direction: column; }
+        .matrix-footer { border-top: 1px solid var(--tblr-border-color); padding: .75rem 1rem; background: var(--tblr-bg-surface); }
     </style>
 </head>
 
@@ -77,7 +85,7 @@
                             <h2 class="page-title">Regional prices (mobile / beautician)</h2>
                             <div class="text-secondary mt-1">Set a different mobile price for a state, or for a city in it. The city price is used first, then the state price; where none is set, the service's normal price applies. Walk-in prices are not affected.</div>
                         </div>
-                        <div class="col-auto"><button class="btn btn-primary d-none" id="btn-new">Add regional price</button></div>
+                        <div class="col-auto"><button class="btn btn-primary d-none" id="btn-new">Add region</button></div>
                     </div>
                 </div>
             </div>
@@ -86,13 +94,13 @@
                     <div id="page-alert"></div>
                     <div class="card">
                         <div class="card-header gap-2 flex-wrap">
-                            <input class="form-control" id="f-search" type="search" placeholder="Search service" style="max-width:240px">
-                            <select class="form-select" id="f-state" style="max-width:200px"><option value="">All states</option></select>
+                            <h3 class="card-title me-auto">Regions</h3>
+                            <input class="form-control form-control-sm" id="f-search" type="search" placeholder="Search state or city" style="max-width:240px">
                         </div>
                         <div class="table-responsive">
                             <table class="table table-vcenter card-table">
-                                <thead><tr><th>Service</th><th>Region</th><th class="text-end">Normal price</th><th class="text-end">Regional price</th><th>Status</th><th></th></tr></thead>
-                                <tbody id="rp-tbody"><tr><td colspan="6" class="text-center text-secondary py-4">Loading...</td></tr></tbody>
+                                <thead><tr><th>Region</th><th>Area</th><th class="text-center">Services priced</th><th class="text-center">In use</th><th class="w-1"></th></tr></thead>
+                                <tbody id="rp-tbody"><tr><td colspan="5" class="text-center text-secondary py-4">Loading...</td></tr></tbody>
                             </table>
                         </div>
                     </div>
@@ -101,31 +109,74 @@
         </div>
     </div>
 
-    <div class="modal modal-blur fade" id="modal-price" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
+    <!-- Add region -->
+    <div class="modal modal-blur fade" id="modal-region" tabindex="-1">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-header"><h5 class="modal-title" id="pm-title">Add regional price</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                <div class="modal-header"><h5 class="modal-title">Add region</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
                 <div class="modal-body">
-                    <div class="alert alert-danger d-none" id="pm-error"></div>
-                    <div id="pm-new-fields">
-                        <div class="mb-3"><label class="form-label required">Service</label>
-                            <input class="form-control mb-1" id="pm-svc-search" type="search" placeholder="Search services">
-                            <select class="form-select" id="pm-service" size="6"></select>
-                        </div>
-                        <div class="row g-3 mb-3">
-                            <div class="col-6"><label class="form-label required">State</label><input class="form-control" id="pm-state" list="dl-states" maxlength="80" placeholder="e.g. Lagos"></div>
-                            <div class="col-6"><label class="form-label">City <span class="text-secondary small">(optional)</span></label><input class="form-control" id="pm-city" maxlength="80" placeholder="Whole state"></div>
-                        </div>
-                        <div class="form-hint mb-3">Use the same spelling as customers' addresses (e.g. Lagos, FCT, Lekki). Leave the city empty for the whole state.</div>
-                    </div>
-                    <div class="mb-1" id="pm-summary" hidden></div>
-                    <div class="row g-3">
-                        <div class="col-7"><label class="form-label required">Mobile price</label><div class="input-group"><span class="input-group-text">&#8358;</span><input type="number" class="form-control" id="pm-price" min="0" step="0.01"></div><div class="form-hint" id="pm-default"></div></div>
-                        <div class="col-5 d-flex align-items-end"><label class="form-check form-switch mb-2"><input class="form-check-input" type="checkbox" id="pm-active" checked><span class="form-check-label">In use</span></label></div>
-                    </div>
-                    <div class="form-hint mt-2">A new price applies to new mobile price quotes only.</div>
+                    <div class="alert alert-danger d-none" id="rg-error"></div>
+                    <div class="mb-3"><label class="form-label required">State</label><input class="form-control" id="rg-state" list="dl-states" maxlength="80" placeholder="e.g. Lagos"></div>
+                    <div class="mb-2"><label class="form-label">City <span class="text-secondary small">(optional)</span></label><input class="form-control" id="rg-city" maxlength="80" placeholder="Whole state"></div>
+                    <div class="form-hint">Use the same spelling as customers' addresses (e.g. Lagos, FCT, Lekki). Leave the city empty for the whole state.</div>
                 </div>
-                <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Close</button><button class="btn btn-primary" id="pm-save">Save</button></div>
+                <div class="modal-footer"><button class="btn" data-bs-dismiss="modal">Close</button><button class="btn btn-primary" id="rg-next">Set prices</button></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prices offcanvas (same pattern as Branches → Services) -->
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="offcanvas-prices" style="width:min(820px,100vw)">
+        <div class="offcanvas-header border-bottom">
+            <div>
+                <h5 class="offcanvas-title mb-0" id="matrix-title">Regional prices</h5>
+                <div class="text-secondary small" id="matrix-subtitle">-</div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="offcanvas"></button>
+        </div>
+        <div class="offcanvas-body">
+            <div id="matrix-alert" class="alert d-none mb-3" role="alert"></div>
+            <div class="mb-3">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label text-secondary small mb-1">Search services</label>
+                        <input type="text" class="form-control form-control-sm" id="matrix-search" placeholder="Service name…">
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-secondary small mb-1">Category</label>
+                        <select class="form-select form-select-sm" id="matrix-category"><option value="">All categories</option></select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-secondary small mb-1">Show</label>
+                        <select class="form-select form-select-sm" id="matrix-show">
+                            <option value="">All services</option>
+                            <option value="priced">With a regional price</option>
+                            <option value="normal">On the normal price</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary w-100" id="btn-matrix-clear">Clear</button>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3" id="matrix-bulk-actions">
+                    <button type="button" class="btn btn-sm btn-outline-success" id="btn-matrix-on">Turn on all</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-matrix-off">Turn off all</button>
+                    <button type="button" class="btn btn-sm btn-outline-warning" id="btn-matrix-clear-prices">Clear prices (shown)</button>
+                </div>
+                <div class="form-hint mt-2">Leave a price empty to use the normal price. The switch turns a regional price on or off without deleting it. New prices apply to new mobile price quotes only.</div>
+            </div>
+            <div class="matrix-scroll flex-grow-1">
+                <table class="table table-vcenter table-sm card-table mb-0">
+                    <thead><tr><th class="w-1">On</th><th>Service</th><th>Category</th><th>Normal</th><th>Regional price</th><th>Effective</th></tr></thead>
+                    <tbody id="matrix-tbody"><tr><td colspan="6" class="text-center py-4"><div class="spinner-border text-primary spinner-border-sm"></div></td></tr></tbody>
+                </table>
+            </div>
+            <div class="matrix-footer d-flex align-items-center justify-content-between gap-2 mt-3">
+                <span class="text-secondary small" id="matrix-dirty-label">No unsaved changes</span>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btn-matrix-discard" disabled>Discard</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="btn-matrix-save" disabled>Save Changes</button>
+                </div>
             </div>
         </div>
     </div>
