@@ -249,11 +249,14 @@ const Auth = (() => {
       }
     }
 
+    // A file upload (FormData) must let the browser set its own multipart
+    // Content-Type with the boundary; labelling it JSON breaks the upload.
+    const isForm = typeof FormData !== "undefined" && options.body instanceof FormData;
     const buildRequest = () =>
       fetch(`${getBase()}${path}`, {
         ...options,
         headers: {
-          "Content-Type": "application/json",
+          ...(isForm ? {} : { "Content-Type": "application/json" }),
           ...(options.headers || {}),
           Authorization: `Bearer ${getToken()}`,
         },
