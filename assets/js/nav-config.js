@@ -32,6 +32,7 @@ var NavConfig = window.NavConfig || (() => {
         rewards: '<svg ' + SVG_ATTRS + '><path d="M3 8m0 1a1 1 0 0 1 1 -1h16a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1z" /><path d="M12 8l0 13" /><path d="M19 12l0 7a1 1 0 0 1 -1 1h-12a1 1 0 0 1 -1 -1l0 -7" /><path d="M7.5 8a2.5 2.5 0 0 1 0 -5a4.8 8 0 0 1 4.5 5a4.8 8 0 0 1 4.5 -5a2.5 2.5 0 0 1 0 5" /></svg>',
         // Marketplace vendors (vendor site, 2026-10-18).
         partners: '<svg ' + SVG_ATTRS + '><path d="M3 21h18" /><path d="M5 21v-14l8 -4v18" /><path d="M19 21v-10l-6 -4" /><path d="M9 9v.01" /><path d="M9 12v.01" /><path d="M9 15v.01" /><path d="M9 18v.01" /></svg>',
+        mart: '<svg ' + SVG_ATTRS + '><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></svg>',
         marketplace: '<svg ' + SVG_ATTRS + '><path d="M3 21l18 0" /><path d="M3 7v1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1m0 1a3 3 0 0 0 6 0v-1h-18l2 -4h14l2 4" /><path d="M5 21l0 -10.15" /><path d="M19 21l0 -10.15" /><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4" /></svg>',
         apps: '<svg ' + SVG_ATTRS + '><path d="M4 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M4 15m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M14 4m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /><path d="M14 14m0 1a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v4a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1z" /></svg>',
     };
@@ -177,6 +178,22 @@ var NavConfig = window.NavConfig || (() => {
                 { label: "Categories", href: "shop.html#categories", permission: read("shop:read") },
                 { label: "Delivery Regions", href: "shop.html#delivery", permission: read("shop:read") },
                 { label: "Orders", href: "shop.html#orders", permission: read("shop:read") },
+            ],
+        }),
+        group({
+            // Hairlux Mart, the physical store (2026-12-18): stock, restocks, counts and the till.
+            id: "mart",
+            label: "Mart",
+            icon: "mart",
+            badge: "martReorder",
+            children: [
+                { label: "Overview", href: "mart.html#overview", permission: read("mart:read") },
+                { label: "Products", href: "mart.html#products", permission: read("mart:read") },
+                { label: "Restock", href: "mart.html#restock", permission: read("mart:read") },
+                { label: "Stock Counts", href: "mart.html#counts", permission: read("mart:read") },
+                { label: "Sales", href: "mart.html#sales", permission: read("mart:read") },
+                { label: "Reports", href: "mart.html#reports", permission: read("mart:read"), badge: "martReorder" },
+                { label: "Till", href: "mart-till.html", permission: read("mart:sell") },
             ],
         }),
         group({
@@ -414,6 +431,8 @@ var NavConfig = window.NavConfig || (() => {
             "services.html",
             "beauticians.html",
             "shop.html",
+            "mart.html",
+            "mart-till.html",
             "inventory-products.html",
             "financial-transactions.html",
             "branches.html",

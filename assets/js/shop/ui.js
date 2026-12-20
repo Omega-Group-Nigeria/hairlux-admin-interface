@@ -106,7 +106,8 @@ function renderProductsTable(rows) {
             '</td>' +
             '<td><span class="badge bg-primary-lt text-primary">' + esc(catName) + '</span></td>' +
             '<td class="fw-semibold">' + Shop.formatMoney(p.price) + '</td>' +
-            '<td>' + Shop.stockBadge(p.stock, p.inStock) + '</td>' +
+            '<td>' + Shop.stockBadge(p.stock, p.inStock) +
+                (p.expiryDate ? '<div class="small mt-1 ' + (p.expired ? 'text-danger fw-semibold' : 'text-secondary') + '">' + (p.expired ? 'Expired ' : 'Expires ') + esc(p.expiryDate) + '</div>' : '') + '</td>' +
             '<td>' + Shop.statusBadge(p.status) + '</td>' +
             '<td class="products-actions-cell">' + actions + '</td></tr>';
     }).join("");

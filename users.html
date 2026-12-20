@@ -1034,6 +1034,68 @@
                 '</div>';
         }
 
+        // ── Customer activity: bookings, shop, partners, tickets (2026-12-20) ────
+        function bookingTypeBadge(t) {
+            if (t === 'HOME_SERVICE') return '<span class="badge bg-azure-lt">Mobile</span>';
+            if (t === 'WALK_IN') return '<span class="badge bg-teal-lt">Walk-in</span>';
+            if (t === 'MIXED') return '<span class="badge bg-purple-lt">Mixed</span>';
+            return '';
+        }
+        function activityStatusBadge(s) {
+            var good = ['COMPLETED', 'DELIVERED', 'PAID', 'CONFIRMED'];
+            var bad = ['CANCELLED', 'REJECTED', 'NO_SHOW'];
+            var cls = good.indexOf(s) >= 0 ? 'success' : (bad.indexOf(s) >= 0 ? 'danger' : 'secondary');
+            return '<span class="badge bg-' + cls + '-lt">' + esc(String(s || '').replace(/_/g, ' ')) + '</span>';
+        }
+        function activityRow(left, right, sub, amount) {
+            return '<div class="border-bottom py-2">' +
+                '<div class="d-flex justify-content-between gap-2"><span class="fw-semibold small">' + left + '</span>' + right + '</div>' +
+                (sub ? '<div class="text-secondary small">' + sub + '</div>' : '') +
+                '<div class="small">' + amount + '</div></div>';
+        }
+        function renderActivitySection(crm, historyRows) {
+            var a = crm.activity || {};
+            var bk = a.bookings || {}, shop = a.shop || {}, partner = a.partner || {}, tickets = a.tickets || {};
+            var empty = function (what) { return '<div class="text-secondary small py-3">No ' + what + ' yet.</div>'; };
+            var more = function (n, shown) { return n > shown ? '<div class="text-secondary small pt-2">Showing the latest ' + shown + ' of ' + n + '.</div>' : ''; };
+            var shopRows = (shop.recent || []).map(function (o) {
+                var items = (o.items || []).map(function (i) { return esc(i.name) + (i.quantity > 1 ? ' \u00d7' + i.quantity : ''); }).join(', ');
+                return activityRow(esc(o.orderCode) + ' \u00b7 ' + Users.formatDate(o.createdAt), activityStatusBadge(o.status), items || 'No items listed',
+                    Users.formatMoney(o.totalAmount) + (o.refundedAmount > 0 ? ' <span class="text-danger">(' + Users.formatMoney(o.refundedAmount) + ' refunded)</span>' : ''));
+            }).join('');
+            var partnerRows = (partner.recent || []).map(function (b) {
+                return activityRow(esc(b.code) + ' \u00b7 ' + Users.formatDateTime(b.startAt), activityStatusBadge(b.status),
+                    esc((b.partner && b.partner.businessName) || 'Partner') + ': ' + (b.services.map(esc).join(', ') || 'No services listed'), Users.formatMoney(b.total));
+            }).join('');
+            var ticketRows = (tickets.recent || []).map(function (t) {
+                var ev = t.event || {};
+                return activityRow(esc(ev.title || 'Event') + ' \u00b7 ' + t.quantity + ' ticket' + (t.quantity === 1 ? '' : 's'), activityStatusBadge(t.status),
+                    esc(ev.venueName || '') + (t.startsAt ? ' \u00b7 ' + Users.formatDateTime(t.startsAt) : '') + ' \u00b7 ' + esc(t.orderCode), Users.formatMoney(t.totalAmount));
+            }).join('');
+            var tile = function (label, n, spend) {
+                return '<div class="col-3"><div class="small text-secondary">' + label + '</div><div class="fw-semibold">' + (n || 0) + '</div><div class="small text-secondary">' + Users.formatMoney(spend || 0) + '</div></div>';
+            };
+            var tab = function (id, label, n, active) {
+                return '<li class="nav-item"><a href="#ua-' + id + '" class="nav-link py-1 px-2' + (active ? ' active' : '') + '" data-bs-toggle="tab" role="tab">' + label + ' <span class="badge bg-secondary-lt ms-1">' + (n || 0) + '</span></a></li>';
+            };
+            var pane = function (id, html, active) { return '<div class="tab-pane' + (active ? ' active show' : '') + '" id="ua-' + id + '" role="tabpanel">' + html + '</div>'; };
+            return '<div class="px-4 py-3 border-bottom">' +
+                '<div class="subheader mb-2">Activity</div>' +
+                '<div class="row g-2 text-center mb-3">' +
+                tile('Bookings', bk.count, bk.spend) + tile('Shop', shop.count, shop.spend) + tile('Partners', partner.count, partner.spend) + tile('Tickets', tickets.count, tickets.spend) +
+                '</div>' +
+                (bk.count ? '<div class="small text-secondary mb-2">Bookings: ' + (bk.mobile || 0) + ' mobile \u00b7 ' + (bk.walkIn || 0) + ' walk-in' + (bk.mixed ? ' \u00b7 ' + bk.mixed + ' mixed' : '') + '</div>' : '') +
+                '<ul class="nav nav-tabs nav-fill small" role="tablist">' +
+                tab('bookings', 'Bookings', bk.count, true) + tab('shop', 'Shop', shop.count) + tab('partners', 'Partners', partner.count) + tab('tickets', 'Tickets', tickets.count) +
+                '</ul>' +
+                '<div class="tab-content">' +
+                pane('bookings', (historyRows || empty('bookings')) + more(bk.count, 10), true) +
+                pane('shop', (shopRows || empty('shop orders')) + more(shop.count, 10)) +
+                pane('partners', (partnerRows || empty('partner bookings')) + more(partner.count, 10)) +
+                pane('tickets', (ticketRows || empty('ticket orders')) + more(tickets.count, 10)) +
+                '</div></div>';
+        }
+
         // ── Open user detail offcanvas ────────────────────────────────────────────
         async function openUserDetail(id) {
             if (!id || id === "undefined") return;
@@ -1075,7 +1137,7 @@
                         var services = (b.services || []).map(function (s) { return esc(s.name); }).join(', ');
                         return '<div class="border-bottom py-2">' +
                             '<div class="d-flex justify-content-between">' +
-                            '<span class="fw-semibold small">' + Users.formatDate(b.bookingDate) + ' \u00b7 ' + esc(b.bookingTime) + '</span>' +
+                            '<span class="fw-semibold small">' + Users.formatDate(b.bookingDate) + ' \u00b7 ' + esc(b.bookingTime) + ' ' + bookingTypeBadge(b.bookingType) + '</span>' +
                             '<span class="badge bg-' + (b.status === 'COMPLETED' ? 'success' : (b.status === 'CANCELLED' ? 'danger' : 'secondary')) + '-lt">' + esc(b.status) + '</span>' +
                             '</div>' +
                             '<div class="text-secondary small">' + (b.branch ? esc(b.branch.name) : 'No branch') + ': ' + (services || 'No services listed') + '</div>' +
@@ -1097,8 +1159,8 @@
                         '<div class="col-6"><div class="small text-secondary">Avg Spend</div><div class="fw-semibold">' + Users.formatMoney(crm.averageSpend) + '</div></div>' +
                         '</div>' +
                         '<div class="small text-secondary mb-3">Branches: ' + ((crm.branchesVisited || []).map(function (b) { return esc(b.name); }).join(', ') || '-') + '</div>' +
-                        (historyRows ? '<div class="subheader mb-2 mt-3">Recent Bookings</div>' + historyRows : '') +
-                        '</div>';
+                        '</div>' +
+                        renderActivitySection(crm, historyRows);
                 }
 
                 body.innerHTML =

@@ -54,7 +54,6 @@ function loadActiveSection() {
     if (State.currentSection === "products") {
         return Promise.all([
             loadProducts(),
-            loadProductStats(),
             loadCategoriesForFilters(),
         ]);
     }
@@ -77,7 +76,8 @@ function initProductEvents() {
         document.querySelectorAll("#product-status-tabs .nav-link").forEach(function (t) { t.classList.remove("active"); });
         tab.classList.add("active");
         State.product.status = tab.dataset.status;
-        loadProducts();
+        State.product.view = tab.dataset.view || "";
+        loadProducts({ skipStats: true });
     });
     var searchTimer;
     document.getElementById("product-filter-search").addEventListener("input", function () {
@@ -92,9 +92,9 @@ function initProductEvents() {
     document.getElementById("btn-product-clear").addEventListener("click", function () {
         document.getElementById("product-filter-search").value = "";
         document.getElementById("product-filter-category").value = "";
-        document.querySelector("#product-status-tabs .nav-link[data-status='']").classList.add("active");
-        document.querySelectorAll("#product-status-tabs .nav-link:not([data-status=''])").forEach(function (t) { t.classList.remove("active"); });
-        State.product = { status: "", search: "", categoryId: "" };
+        document.querySelectorAll("#product-status-tabs .nav-link").forEach(function (t) { t.classList.remove("active"); });
+        document.querySelector("#product-status-tabs .nav-link[data-status='']:not([data-view])").classList.add("active");
+        State.product = { status: "", view: "", search: "", categoryId: "" };
         loadProducts();
     });
     document.getElementById("products-tbody").addEventListener("click", function (e) {
@@ -179,7 +179,6 @@ function loadProductSection() {
     showSectionTableLoading("products");
     return Promise.all([
         loadProducts(),
-        loadProductStats(),
         loadCategoriesForFilters(),
     ]);
 }
@@ -204,25 +203,39 @@ function listTotal(result) {
     return result.meta && result.meta.total != null ? Number(result.meta.total) : result.items.length;
 }
 
+// The cards count over the same search and category as the list (2026-12-20).
+var productStatsSeq = 0;
 async function loadProductStats() {
+    var seq = ++productStatsSeq;
+    var ids = ["stat-products-total", "stat-products-active", "stat-products-inactive", "stat-products-out", "stat-products-expired"];
     try {
-        var all = await Api.getProducts({ limit: 1 });
-        var active = await Api.getProducts({ status: "ACTIVE", limit: 1 });
-        var inactive = await Api.getProducts({ status: "INACTIVE", limit: 1 });
-        document.getElementById("stat-products-total").textContent = listTotal(all);
-        document.getElementById("stat-products-active").textContent = listTotal(active);
-        document.getElementById("stat-products-inactive").textContent = listTotal(inactive);
+        var s = await Api.getProductStats({
+            search: State.product.search || undefined,
+            categoryId: State.product.categoryId || undefined,
+        });
+        if (seq !== productStatsSeq) return; // a newer filter is loading
+        var vals = [s.total, s.active, s.inactive, s.outOfStock, s.expired];
+        ids.forEach(function (id, i) { document.getElementById(id).textContent = vals[i] != null ? vals[i] : "-"; });
+        var parts = [];
+        if (State.product.search) parts.push('"' + State.product.search + '"');
+        if (State.product.categoryId) {
+            var cat = (State.categories || []).find(function (c) { return c.id === State.product.categoryId; });
+            parts.push(cat ? cat.name : "one category");
+        }
+        document.getElementById("product-filter-note").textContent = parts.length ? "Cards show products matching " + parts.join(" in ") : "";
     } catch (e) { console.warn(e); }
 }
 
 async function loadProducts(opts) {
     if (!(opts && opts.keepPage)) productsPager.reset();
+    if (!(opts && (opts.keepPage || opts.skipStats))) loadProductStats();
     setTableLoading("products-tbody", 7);
     document.getElementById("products-results-label").textContent = "Loading…";
     var tbody = document.getElementById("products-tbody");
     try {
         var result = await Api.getProducts({
             status: State.product.status || undefined,
+            view: State.product.view || undefined,
             search: State.product.search || undefined,
             categoryId: State.product.categoryId || undefined,
             page: productsPager.page,
@@ -252,6 +265,7 @@ async function openProductModal(id) {
     document.getElementById("product-description").value = "";
     document.getElementById("product-price").value = "";
     document.getElementById("product-stock").value = "";
+    document.getElementById("product-expiry").value = "";
     await loadCategoriesForFilters();
     if (id) {
         try {
@@ -261,6 +275,7 @@ async function openProductModal(id) {
             document.getElementById("product-category").value = p.categoryId || "";
             document.getElementById("product-price").value = p.price ?? "";
             document.getElementById("product-stock").value = p.stock ?? "";
+            document.getElementById("product-expiry").value = p.expiryDate || "";
             document.getElementById("product-status").value = p.status || "ACTIVE";
             State.editProductStatus = p.status || "ACTIVE";
             images.loadProduct(p);
@@ -299,6 +314,9 @@ async function saveProduct() {
     fd.append("categoryId", categoryId);
     fd.append("price", price);
     fd.append("stock", stock);
+    // Empty clears a date on edit; left out on create when blank.
+    var expiry = document.getElementById("product-expiry").value;
+    if (expiry || State.editProductId) fd.append("expiryDate", expiry);
     images.appendToFormData(fd);
     var btn = document.getElementById("btn-save-product");
     btn.disabled = true;
@@ -814,7 +832,69 @@ function fezHtml(o) {
         body = '<div class="text-secondary">Not booked with Fez yet.</div>' +
             (canAct && open ? '<button class="btn btn-sm btn-primary mt-2 w-100" id="btn-fez-book">Book with Fez</button>' : "");
     }
-    return '<div class="p-3 border-bottom small"><div class="subheader mb-2">Fez Delivery</div>' + body + '</div>';
+    return '<div class="p-3 border-bottom small" id="fez-box"><div class="subheader mb-2">Fez Delivery</div>' + body + '</div>';
+}
+
+/**
+ * Courier and pickup Receiving Center for this order. Admins can change them
+ * while the order is being prepared, before it is booked with the courier or
+ * goes out for delivery. Loaded on its own so the order opens at once.
+ */
+async function loadDispatch(o) {
+    var box = document.getElementById("dispatch-box");
+    if (!box) return;
+    var d;
+    try { d = await Api.getDispatch(o.id); } catch (e) { box.innerHTML = '<div class="subheader mb-2">Delivery</div><div class="text-danger small">' + esc(e.message) + '</div>'; return; }
+    // Hide the Fez card when this order is not going with Fez and was never booked with it.
+    var fezBox = document.getElementById("fez-box");
+    if (fezBox && d.courier !== "FEZ" && !(o.fez && o.fez.orderNo)) fezBox.hidden = true;
+
+    var centerLine = esc(d.center.name) + (d.center.address ? '<div class="text-secondary">' + esc(d.center.address) + (d.center.state ? ", " + esc(d.center.state) : "") + '</div>' : "");
+    var edit = d.canChange && RBAC.can(Shop.PERMISSIONS.UPDATE_STATUS);
+    if (!edit) {
+        box.innerHTML = '<div class="subheader mb-2">Delivery</div><div class="small">' +
+            '<div class="d-flex justify-content-between"><span>Courier</span><span class="fw-semibold">' + esc(d.courierName) + '</span></div>' +
+            '<div class="d-flex justify-content-between mt-1"><span>Picked up from</span><span class="text-end">' + centerLine + '</span></div>' +
+            (d.lockedReason && o.status !== "DELIVERED" && o.status !== "CANCELLED" ? '<div class="text-secondary mt-1">Can no longer change: ' + esc(d.lockedReason) + '</div>' : "") + '</div>';
+        return;
+    }
+    var courierOpts = d.couriers.map(function (c) {
+        return '<option value="' + esc(c.id) + '"' + (c.id === d.courier ? " selected" : "") + (c.available ? "" : " disabled") + '>' +
+            esc(c.name) + (c.id === d.defaultCourier ? " (shop default)" : "") + (c.available ? "" : " - " + esc(c.note || "not available")) + '</option>';
+    }).join("");
+    var centerOpts = d.centers.map(function (c) {
+        return '<option value="' + esc(c.id) + '"' + (c.id === d.center.id || (d.center.isDefault && c.isDispatch) ? " selected" : "") + '>' +
+            esc(c.name) + (c.isDispatch ? " (main dispatch)" : "") + (c.state ? " - " + esc(c.state) : "") + '</option>';
+    }).join("");
+    box.innerHTML = '<div class="subheader mb-2">Delivery</div>' +
+        '<div class="mb-2"><label class="form-label small mb-1">Courier</label><select class="form-select form-select-sm" id="dispatch-courier">' + courierOpts + '</select></div>' +
+        '<div class="mb-2"><label class="form-label small mb-1">Picked up from (Receiving Center)</label>' +
+        (d.centers.length ? '<select class="form-select form-select-sm" id="dispatch-center">' + centerOpts + '</select>' : '<div class="small">' + centerLine + '</div>') + '</div>' +
+        '<div class="small text-secondary mb-2">You can change these until the order is booked with the courier or goes out for delivery. The delivery fee the customer paid stays the same.</div>' +
+        '<button class="btn btn-sm btn-outline-primary w-100" id="btn-save-dispatch" disabled>Save delivery details</button>';
+    var save = document.getElementById("btn-save-dispatch");
+    var courierSel = document.getElementById("dispatch-courier");
+    var centerSel = document.getElementById("dispatch-center");
+    var start = courierSel.value + "|" + (centerSel ? centerSel.value : "");
+    var changed = function () { save.disabled = courierSel.value + "|" + (centerSel ? centerSel.value : "") === start; };
+    courierSel.addEventListener("change", changed);
+    if (centerSel) centerSel.addEventListener("change", changed);
+    save.addEventListener("click", async function () {
+        save.disabled = true;
+        var payload = { courier: courierSel.value === d.defaultCourier ? null : courierSel.value };
+        if (centerSel) {
+            var main = d.centers.find(function (c) { return c.isDispatch; });
+            payload.receivingCenterId = main && centerSel.value === main.id ? null : centerSel.value;
+        }
+        try {
+            await Api.setDispatch(o.id, payload);
+            flashPageAlert("success", "Delivery details saved for order " + Shop.orderRef(o) + ".");
+            openOrderDetail(o.id);
+        } catch (e) {
+            flashPageAlert("danger", e.message || "Could not save the delivery details.");
+            save.disabled = false;
+        }
+    });
 }
 
 function wireFez(o) {
@@ -917,10 +997,12 @@ async function openOrderDetail(id) {
             '<div class="mt-3 small"><div class="d-flex justify-content-between"><span>Subtotal</span><span>' + Shop.formatMoney(o.subtotal) + '</span></div>' +
             '<div class="d-flex justify-content-between"><span>Delivery</span><span>' + Shop.formatMoney(o.deliveryFee) + '</span></div>' +
             '<div class="d-flex justify-content-between fw-semibold mt-1"><span>Total</span><span>' + Shop.formatMoney(o.totalAmount) + '</span></div></div></div>' +
-            pickListHtml(o) + fezHtml(o) + paymentHtml(o) + shipmentsHtml(o) +
+            pickListHtml(o) + '<div class="p-3 border-bottom" id="dispatch-box"><div class="subheader mb-2">Delivery</div><div class="spinner-border spinner-border-sm text-secondary"></div></div>' +
+            fezHtml(o) + paymentHtml(o) + shipmentsHtml(o) +
             (o.notes ? '<div class="p-3"><div class="subheader mb-1">Notes</div><div class="small text-secondary">' + esc(o.notes) + '</div></div>' : "");
         wireRecordBalance(o);
         wireFez(o);
+        loadDispatch(o);
         // Marketplace Phase 4: Hairlux fulfils every order, vendor items included (picked at the Receiving Center).
         if (RBAC.can(Shop.PERMISSIONS.UPDATE_STATUS)) {
             orderSteps(o).forEach(function (s) {

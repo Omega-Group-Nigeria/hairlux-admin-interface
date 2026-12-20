@@ -11,7 +11,7 @@
 
         currentSection: "products",
 
-        product: { status: "", search: "", categoryId: "" },
+        product: { status: "", view: "", search: "", categoryId: "" },
         order: { status: "", startDate: "", endDate: "", search: "" },
 
         categories: [],

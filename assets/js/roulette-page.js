@@ -13,6 +13,20 @@
         EXPIRED: ['Expired', 'bg-orange-lt'], REVOKED: ['Revoked', 'bg-red-lt'],
     };
     var _tab = 'codes', _page = 1, _meta = null, _rows = [], _prizes = [], _settings = null, _editing = null, _timer = null;
+    var _campaigns = [], _editingCampaign = null, _campaignFilter = null;
+    var CAMPAIGN_STATUS = {
+        RUNNING: ['Running', 'bg-green-lt'], UPCOMING: ['Starts soon', 'bg-blue-lt'], ALL_WON: ['All prizes won', 'bg-orange-lt'],
+        OFF: ['Off', 'bg-secondary-lt'], ENDED: ['Ended', 'bg-secondary-lt'],
+    };
+    /** What the banner QR holds: a website link. The app reads the code from it; a phone camera opens the page, which says to use the app. */
+    var SITE = 'https://www.hairlux.com.ng';
+    function campaignLink(code) { return SITE + '/spin.html?code=' + encodeURIComponent(code); }
+    function qrSvg(text, cell) {
+        if (typeof qrcode === 'undefined') return '';
+        var q = qrcode(0, 'M'); q.addData(text); q.make();
+        return q.createSvgTag({ cellSize: cell || 8, margin: 2, scalable: true });
+    }
+    function localInput(v) { if (!v) return ''; var d = new Date(v); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); }
 
     function $(id) { return document.getElementById(id); }
     function can(p) { return RBAC.can(p); }
@@ -46,7 +60,7 @@
         return {
             status: _tab === 'winners' ? 'WON' : $('f-status').value || undefined,
             fulfilment: _tab === 'winners' ? $('f-fulfilment').value || undefined : undefined,
-            prizeId: $('f-prize').value || undefined, batchLabel: $('f-batch').value || undefined,
+            prizeId: $('f-prize').value || undefined, batchLabel: $('f-batch').value || undefined, campaignId: _campaignFilter || undefined,
             search: $('f-search').value.trim() || undefined,
         };
     }
@@ -133,10 +147,10 @@
             return '<tr><td><div class="d-flex align-items-center">' +
                 (p.imageUrl ? '<span class="avatar me-2" style="background-image:url(\'' + esc(p.imageUrl) + '\')"></span>' : '<span class="avatar me-2" style="background:' + esc(p.color || '#adb5bd') + '"></span>') +
                 '<div>' + esc(p.name) + (p.isActive ? '' : ' <span class="badge bg-secondary-lt">off</span>') + (p.description ? '<div class="small text-secondary">' + esc(p.description) + '</div>' : '') + '</div></div></td>' +
-                '<td class="text-end">' + p.quantity + '</td><td class="text-end">' + p.won + '</td><td class="text-end">' + (p.codesWaiting + p.codesInPlay) + '</td>' +
+                '<td class="text-end">' + p.quantity + '</td><td class="text-end">' + p.won + '</td><td class="text-end">' + (p.codesWaiting + p.codesInPlay) + '</td><td class="text-end">' + (p.campaignReserved || 0) + '</td>' +
                 '<td class="text-end ' + (p.available ? '' : 'text-danger') + '">' + p.available + '</td>' +
                 '<td class="text-end">' + (can(P.manage) ? '<button class="btn btn-sm" data-edit-prize="' + esc(p.id) + '">Edit</button>' : '') + '</td></tr>';
-        }).join('') : '<tr><td colspan="6" class="text-center text-secondary py-5">No prizes yet. Add the items customers can win.</td></tr>';
+        }).join('') : '<tr><td colspan="7" class="text-center text-secondary py-5">No prizes yet. Add the items customers can win.</td></tr>';
     }
 
     function openPrize(id) {
@@ -150,6 +164,82 @@
         $('btn-delete-prize').hidden = !_editing;
         err('p-error');
         modal('modal-prize').show();
+    }
+
+    // ── Banner campaigns ─────────────────────────────────────────────────
+    async function loadCampaigns() {
+        var body = $('campaign-body');
+        body.innerHTML = '<tr><td colspan="8" class="text-center text-secondary py-5">Loading...</td></tr>';
+        try {
+            _campaigns = await Roulette.campaigns();
+            body.innerHTML = _campaigns.length ? _campaigns.map(function (c) {
+                var st = CAMPAIGN_STATUS[c.status] || [c.status, 'bg-secondary-lt'];
+                var prizes = c.prizes.map(function (p) { return esc(p.name) + ' <span class="text-secondary">' + p.given + '/' + p.quantity + '</span>'; }).join('<br>');
+                return '<tr><td>' + esc(c.name) + '</td><td class="font-monospace">' + esc(c.code) + '</td><td><span class="badge ' + st[1] + '">' + st[0] + '</span></td>' +
+                    '<td class="small">' + dt(c.startsAt) + '<br>to ' + dt(c.endsAt) + '</td><td class="small">' + prizes + '<div class="text-secondary">' + c.prizesLeft + ' of ' + c.totalPrizes + ' left</div></td>' +
+                    '<td class="text-end">' + c.players + '</td><td class="text-end">' + c.won + '</td>' +
+                    '<td><div class="btn-list justify-content-end flex-nowrap"><button class="btn btn-sm btn-primary" data-print-campaign="' + esc(c.id) + '">Print banner QR</button> ' +
+                    '<button class="btn btn-sm" data-campaign-players="' + esc(c.id) + '">Players</button> ' +
+                    (can(P.manage) ? '<button class="btn btn-sm" data-edit-campaign="' + esc(c.id) + '">Edit</button>' : '') + '</div></td></tr>';
+            }).join('') : '<tr><td colspan="8" class="text-center text-secondary py-5">No banner campaigns yet.</td></tr>';
+        } catch (e) { body.innerHTML = '<tr><td colspan="8" class="text-center text-danger py-5">' + esc(e.message) + '</td></tr>'; }
+    }
+
+    function campaignPrizeRow(p) {
+        var opts = _prizes.filter(function (x) { return x.isActive || x.id === p.prizeId; }).map(function (x) {
+            return '<option value="' + esc(x.id) + '"' + (x.id === p.prizeId ? ' selected' : '') + '>' + esc(x.name) + ' · ' + x.available + ' more in stock</option>';
+        }).join('');
+        return '<tr><td><select class="form-select form-select-sm" data-cp="prize">' + opts + '</select></td>' +
+            '<td><input type="number" class="form-control form-control-sm" data-cp="qty" min="1" value="' + (p.quantity || '') + '"></td>' +
+            '<td class="text-end text-secondary">' + (p.given || 0) + '</td>' +
+            '<td>' + (p.given ? '' : '<a href="#" class="link-danger" data-cp-remove title="Remove">&times;</a>') + '</td></tr>';
+    }
+    function campaignTotal() {
+        var t = 0; document.querySelectorAll('#cm-prizes [data-cp="qty"]').forEach(function (i) { t += Number(i.value) || 0; });
+        $('cm-total').textContent = t ? t + ' customers can play (one prize each).' : '';
+    }
+
+    async function openCampaign(id) {
+        try { await loadPrizes(); } catch (e) { return showAlert(e.message); }
+        if (!_prizes.some(function (p) { return p.isActive; })) return showAlert('Add a prize first (Prizes tab).', 'warning');
+        _editingCampaign = _campaigns.find(function (c) { return c.id === id; }) || null;
+        var c = _editingCampaign;
+        var start = new Date(); start.setMinutes(0, 0, 0);
+        $('cm-title').textContent = c ? 'Edit campaign' : 'New banner campaign';
+        $('cm-name').value = c ? c.name : '';
+        $('cm-code').value = c ? c.code : '';
+        $('cm-start').value = localInput(c ? c.startsAt : start);
+        $('cm-end').value = localInput(c ? c.endsAt : new Date(start.getTime() + 30 * 86400000));
+        $('cm-min').value = c ? c.attemptsRange.min : (_settings ? _settings.defaultMinAttempts : 1);
+        $('cm-max').value = c ? c.attemptsRange.max : (_settings ? _settings.defaultMaxAttempts : 3);
+        $('cm-active').checked = c ? c.isActive : true;
+        $('cm-prizes').innerHTML = (c ? c.prizes : [{ prizeId: (_prizes.find(function (p) { return p.isActive; }) || {}).id, quantity: '' }]).map(campaignPrizeRow).join('');
+        $('btn-delete-campaign').hidden = !c || c.players > 0;
+        campaignTotal(); err('cm-error');
+        modal('modal-campaign').show();
+    }
+
+    /** A printable A4 banner: big QR, the code to type, and how to play. */
+    function printCampaign(id) {
+        var c = _campaigns.find(function (x) { return x.id === id; });
+        if (!c) return;
+        var svg = qrSvg(campaignLink(c.code), 10);
+        if (!svg) return showAlert('The QR maker could not load. Check the internet connection and reload the page.');
+        var w = window.open('', '_blank');
+        if (!w) return showAlert('Allow pop-ups for this page to print the banner.', 'warning');
+        w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + esc(c.name) + ' - banner QR</title><style>' +
+            '@page{size:A4;margin:12mm}body{font-family:Arial,Helvetica,sans-serif;text-align:center;color:#1a1a1a;margin:0}' +
+            '.wrap{max-width:180mm;margin:0 auto;padding-top:6mm}h1{font-size:46px;margin:0 0 4mm;color:#c2185b}h2{font-size:22px;font-weight:normal;margin:0 0 8mm}' +
+            '.qr{width:120mm;height:120mm;margin:0 auto}.qr svg{width:100%;height:100%}.code{font-family:monospace;font-size:40px;letter-spacing:4px;font-weight:bold;margin:6mm 0 2mm}' +
+            '.small{color:#555;font-size:15px}ol{text-align:left;display:inline-block;font-size:19px;line-height:1.7;margin:6mm 0}.foot{font-size:13px;color:#777;margin-top:4mm}' +
+            '@media screen{body{background:#eee}.wrap{background:#fff;padding:10mm;margin:10mm auto;box-shadow:0 2px 10px rgba(0,0,0,.15)}}' +
+            '</style></head><body><div class="wrap"><h1>Scan &amp; spin to win!</h1><h2>Everyone who plays wins a prize</h2>' +
+            '<div class="qr">' + svg + '</div><div class="small">Can\'t scan? Enter this code in the app:</div><div class="code">' + esc(c.code) + '</div>' +
+            '<ol><li>Open the <b>Hairlux</b> app and sign in</li><li>Go to <b>Prize wheel</b> and tap <b>Scan QR</b></li><li>Spin the wheel and win!</li></ol>' +
+            '<div class="small">No app yet? Get <b>Hairlux</b> on the App Store or Google Play.</div>' +
+            '<div class="foot">One play per customer. Valid until ' + esc(new Date(c.endsAt).toLocaleDateString('en-NG', { day: 'numeric', month: 'long', year: 'numeric' })) + ' or while prizes last.</div>' +
+            '</div><script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>');
+        w.document.close();
     }
 
     // ── Settings ─────────────────────────────────────────────────────────
@@ -167,19 +257,28 @@
         document.querySelectorAll('#tabs .nav-link').forEach(function (n) { n.classList.toggle('active', n.dataset.tab === tab); });
         $('pane-list').hidden = tab !== 'codes' && tab !== 'winners';
         $('pane-prizes').hidden = tab !== 'prizes';
+        $('pane-campaigns').hidden = tab !== 'campaigns';
+        if (tab !== 'codes') _campaignFilter = null;
+        $('campaign-filter').hidden = !_campaignFilter;
+        if (_campaignFilter) { var fc = _campaigns.find(function (c) { return c.id === _campaignFilter; }); $('campaign-filter-name').textContent = fc ? fc.name : 'campaign'; }
         $('pane-settings').hidden = tab !== 'settings';
         $('f-status-wrap').hidden = tab === 'winners';
         $('f-fulfil-wrap').hidden = tab !== 'winners';
         if (tab === 'codes' || tab === 'winners') loadList();
         if (tab === 'prizes') loadPrizes().catch(function (e) { showAlert(e.message); });
+        if (tab === 'campaigns') loadCampaigns();
     }
 
     // ── Events ───────────────────────────────────────────────────────────
     document.addEventListener('click', async function (e) {
-        var t = e.target.closest('[data-tab],[data-open],[data-fulfil],[data-revoke],[data-edit-prize],#p-remove-image');
+        var t = e.target.closest('[data-tab],[data-open],[data-fulfil],[data-revoke],[data-edit-prize],#p-remove-image,[data-edit-campaign],[data-print-campaign],[data-campaign-players],[data-cp-remove]');
         if (!t) return;
         e.preventDefault();
         if (t.dataset.tab) return setTab(t.dataset.tab);
+        if (t.dataset.editCampaign) return openCampaign(t.dataset.editCampaign);
+        if (t.dataset.printCampaign) return printCampaign(t.dataset.printCampaign);
+        if (t.dataset.campaignPlayers) { _campaignFilter = t.dataset.campaignPlayers; setTab('codes'); return; }
+        if (t.hasAttribute('data-cp-remove')) { t.closest('tr').remove(); campaignTotal(); return; }
         if (t.dataset.open) return openCode(t.dataset.open);
         if (t.dataset.editPrize) return openPrize(t.dataset.editPrize);
         if (t.id === 'p-remove-image') { $('p-imageUrl').value = ''; $('p-image-preview').innerHTML = ''; return; }
@@ -235,6 +334,42 @@
     });
 
     $('btn-add-prize').addEventListener('click', function () { openPrize(null); });
+    $('btn-add-campaign').addEventListener('click', function () { openCampaign(null); });
+    $('campaign-filter-clear').addEventListener('click', function (e) { e.preventDefault(); _campaignFilter = null; setTab('codes'); });
+    $('cm-add-prize').addEventListener('click', function (e) {
+        e.preventDefault();
+        var used = Array.prototype.map.call(document.querySelectorAll('#cm-prizes [data-cp="prize"]'), function (s) { return s.value; });
+        var next = _prizes.find(function (p) { return p.isActive && used.indexOf(p.id) === -1; });
+        if (!next) return err('cm-error', 'Every prize is already listed.');
+        $('cm-prizes').insertAdjacentHTML('beforeend', campaignPrizeRow({ prizeId: next.id, quantity: '' }));
+    });
+    $('cm-prizes').addEventListener('input', campaignTotal);
+    $('btn-save-campaign').addEventListener('click', async function () {
+        var btn = this; err('cm-error');
+        var prizes = Array.prototype.map.call(document.querySelectorAll('#cm-prizes tr'), function (tr) {
+            return { prizeId: tr.querySelector('[data-cp="prize"]').value, quantity: Number(tr.querySelector('[data-cp="qty"]').value) };
+        });
+        var payload = {
+            name: $('cm-name').value.trim(), code: $('cm-code').value.trim(),
+            startsAt: $('cm-start').value ? new Date($('cm-start').value).toISOString() : '', endsAt: $('cm-end').value ? new Date($('cm-end').value).toISOString() : '',
+            minAttempts: Number($('cm-min').value), maxAttempts: Number($('cm-max').value), isActive: $('cm-active').checked, prizes: prizes,
+        };
+        if (!payload.name) return err('cm-error', 'Enter a name.');
+        if (!/^[A-Za-z0-9 -]{4,30}$/.test(payload.code) || payload.code.replace(/[^A-Za-z0-9]/g, '').length < 4 || payload.code.replace(/[^A-Za-z0-9]/g, '').length > 16) return err('cm-error', 'The code must be 4 to 16 letters or digits.');
+        if (!payload.startsAt || !payload.endsAt) return err('cm-error', 'Enter the start and end.');
+        if (payload.minAttempts > payload.maxAttempts) return err('cm-error', 'The first spin number cannot be more than the last.');
+        if (!prizes.length) return err('cm-error', 'Add at least one prize.');
+        if (prizes.some(function (p) { return !(p.quantity >= 1); })) return err('cm-error', 'Enter how many of each prize (at least 1).');
+        btn.disabled = true;
+        try {
+            if (_editingCampaign) await Roulette.saveCampaign(_editingCampaign.id, payload); else await Roulette.addCampaign(payload);
+            modal('modal-campaign').hide(); showAlert('Campaign saved. Use "Print banner QR" to print it.', 'success'); loadCampaigns(); loadPrizes();
+        } catch (e) { err('cm-error', e.message); } finally { btn.disabled = false; }
+    });
+    $('btn-delete-campaign').addEventListener('click', async function () {
+        if (!_editingCampaign || !confirm('Delete "' + _editingCampaign.name + '"? Its prizes go back into stock.')) return;
+        try { await Roulette.deleteCampaign(_editingCampaign.id); modal('modal-campaign').hide(); showAlert('Campaign deleted.', 'success'); loadCampaigns(); loadPrizes(); } catch (e) { err('cm-error', e.message); }
+    });
     $('p-file').addEventListener('change', async function () {
         var f = this.files[0]; if (!f) return;
         err('p-error');

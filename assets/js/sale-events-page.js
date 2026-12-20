@@ -31,6 +31,15 @@
         });
     }
     function ngn(v) { return '₦' + Number(v || 0).toLocaleString('en-NG', { maximumFractionDigits: 2 }); }
+    // Free delivery: "above ₦20,000" or "₦20,000 – ₦150,000", and "12 of 500 used".
+    function freeRange(e) {
+        return e.freeDeliveryMaxAmount != null ? ngn(e.freeDeliveryMinAmount) + ' – ' + ngn(e.freeDeliveryMaxAmount) : 'above ' + ngn(e.freeDeliveryMinAmount);
+    }
+    function freeUse(e) {
+        var used = e.freeDeliveryUsed != null ? e.freeDeliveryUsed : e.freeDeliveryOrders;
+        if (e.freeDeliveryLimit == null) return used + ' order' + (used === 1 ? '' : 's');
+        return used + ' of ' + e.freeDeliveryLimit + ' used' + (e.freeDeliveryLeft === 0 ? ' (all gone)' : ', ' + e.freeDeliveryLeft + ' left');
+    }
     function when(d) {
         if (!d) return '-';
         return new Date(d).toLocaleString('en-GB', { timeZone: 'Africa/Lagos', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
@@ -87,7 +96,7 @@
                 return '<tr class="cursor-pointer" data-id="' + e.id + '">' +
                     '<td><a href="#' + e.id + '" class="fw-semibold">' + esc(e.name) + '</a>' + (e.bannerText ? '<div class="text-secondary small">' + esc(e.bannerText) + '</div>' : '') + '</td>' +
                     '<td class="small">' + range(e.startsAt, e.endsAt) + '</td>' +
-                    '<td>' + (e.freeDeliveryEnabled ? 'Above ' + ngn(e.freeDeliveryMinAmount) + '<div class="text-secondary small">' + e.freeDeliveryOrders + ' order' + (e.freeDeliveryOrders === 1 ? '' : 's') + '</div>' : '<span class="text-secondary">No</span>') + '</td>' +
+                    '<td>' + (e.freeDeliveryEnabled ? freeRange(e) + '<div class="text-secondary small">' + freeUse(e) + '</div>' : '<span class="text-secondary">No</span>') + '</td>' +
                     '<td class="text-end">' + e.flashBookings + '<div class="text-secondary small">' + e.flashSaleCount + ' flash sale' + (e.flashSaleCount === 1 ? '' : 's') + '</div></td>' +
                     '<td class="text-end">' + ngn(e.flashDiscountTotal + e.deliveryFeesWaived) + '</td>' +
                     '<td>' + badge(e.status) + '</td></tr>';
@@ -124,8 +133,8 @@
         $('ev-status').innerHTML = badge(e.status);
         $('btn-toggle').textContent = e.isActive ? 'Switch off' : 'Switch on';
         $('btn-toggle').hidden = e.status === 'ENDED';
-        $('st-free').innerHTML = e.freeDeliveryEnabled ? 'Orders above ' + ngn(e.freeDeliveryMinAmount) : '<span class="text-secondary">Not offered</span>';
-        $('st-orders').innerHTML = e.freeDeliveryOrders + ' <span class="text-secondary small fw-normal">(' + ngn(e.deliveryFeesWaived) + ' delivery paid by Hairlux)</span>';
+        $('st-free').innerHTML = e.freeDeliveryEnabled ? 'Orders ' + freeRange(e) : '<span class="text-secondary">Not offered</span>';
+        $('st-orders').innerHTML = esc(freeUse(e)) + ' <span class="text-secondary small fw-normal">(' + ngn(e.deliveryFeesWaived) + ' delivery paid by Hairlux)</span>';
         var claims = e.flashSales.reduce(function (s, f) { return s + f.claimedCount; }, 0);
         var disc = e.flashSales.reduce(function (s, f) { return s + f.discountTotal; }, 0);
         $('st-claims').textContent = claims;
@@ -240,6 +249,8 @@
         $('em-desc').value = e && e.description ? e.description : '';
         $('em-free').checked = e ? e.freeDeliveryEnabled : false;
         $('em-free-min').value = e && e.freeDeliveryMinAmount !== null ? e.freeDeliveryMinAmount : '';
+        $('em-free-max').value = e && e.freeDeliveryMaxAmount != null ? e.freeDeliveryMaxAmount : '';
+        $('em-free-limit').value = e && e.freeDeliveryLimit != null ? e.freeDeliveryLimit : '';
         $('em-free-wrap').hidden = !$('em-free').checked;
         $('em-active').checked = e ? e.isActive : true;
         formError('em-error', '');
@@ -256,11 +267,15 @@
             description: $('em-desc').value.trim(),
             freeDeliveryEnabled: $('em-free').checked,
             freeDeliveryMinAmount: $('em-free').checked && $('em-free-min').value !== '' ? Number($('em-free-min').value) : null,
+            freeDeliveryMaxAmount: $('em-free').checked && $('em-free-max').value !== '' ? Number($('em-free-max').value) : null,
+            freeDeliveryLimit: $('em-free').checked && $('em-free-limit').value !== '' ? Number($('em-free-limit').value) : null,
             isActive: $('em-active').checked,
         };
         if (!payload.name) return formError('em-error', 'Enter a name.');
         if (!payload.startsAt || !payload.endsAt) return formError('em-error', 'Enter when the event starts and ends.');
         if (payload.freeDeliveryEnabled && payload.freeDeliveryMinAmount === null) return formError('em-error', 'Enter the minimum order for free delivery (0 for every order).');
+        if (payload.freeDeliveryMaxAmount !== null && payload.freeDeliveryMaxAmount < payload.freeDeliveryMinAmount) return formError('em-error', 'The most an order can come to must be at least the minimum.');
+        if (payload.freeDeliveryLimit !== null && !(payload.freeDeliveryLimit >= 1 && Number.isInteger(payload.freeDeliveryLimit))) return formError('em-error', 'Enter a whole number of free deliveries (at least 1), or leave it empty.');
         var btn = $('em-save');
         busy(btn, true);
         try {
