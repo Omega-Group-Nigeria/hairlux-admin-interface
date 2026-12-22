@@ -45,6 +45,12 @@ const BusinessIntelligence = (() => {
         });
     }
 
+    async function getIncomeBySource(params = {}) {
+        const q = new URLSearchParams();
+        Object.keys(params).forEach((k) => { if (params[k]) q.set(k, params[k]); });
+        return apiFetch('/admin/business-intelligence/income-by-source?' + q.toString());
+    }
+
     async function getCustomerInsights(params = {}) {
         const q = new URLSearchParams();
         Object.keys(params).forEach((k) => {
@@ -154,6 +160,7 @@ const BusinessIntelligence = (() => {
     }
 
     return {
+        getIncomeBySource,
         getBusinessSnapshot,
         listTargets,
         setTarget,

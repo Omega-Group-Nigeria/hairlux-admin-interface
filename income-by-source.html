@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Income by Source</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="row g-2 align-items-center">
+                        <div class="col">
+                            <div class="page-pretitle">Business Intelligence</div>
+                            <h2 class="page-title">Income by Source</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-body">
+                <div class="container-xl">
+
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="row g-2 align-items-end">
+                                <div class="col-12 col-md-3 d-none" id="is-branch-wrap">
+                                    <label class="form-label text-secondary small mb-1" for="is-branch">Branch</label>
+                                    <select id="is-branch" class="form-select form-select-sm">
+                                        <option value="">All Branches</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-3">
+                                    <label class="form-label text-secondary small mb-1" for="is-range">Period</label>
+                                    <select id="is-range" class="form-select form-select-sm">
+                                        <option value="month">This month</option>
+                                        <option value="last-month">Last month</option>
+                                        <option value="30">Last 30 days</option>
+                                        <option value="90">Last 90 days</option>
+                                        <option value="year">This year</option>
+                                        <option value="custom">Custom dates</option>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label text-secondary small mb-1" for="is-date-from">From</label>
+                                    <input type="date" id="is-date-from" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-6 col-md-2">
+                                    <label class="form-label text-secondary small mb-1" for="is-date-to">To</label>
+                                    <input type="date" id="is-date-to" class="form-control form-control-sm">
+                                </div>
+                                <div class="col-12 col-md-auto">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary w-100" id="btn-is-reset">Reset</button>
+                                </div>
+                            </div>
+                            <div class="text-secondary small mt-2" id="is-scope-note"></div>
+                        </div>
+                    </div>
+
+                    <div id="is-error" class="alert alert-danger d-none"></div>
+
+                    <div class="row row-deck row-cards mb-3">
+                        <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body">
+                            <div class="text-secondary small">Income to Hairlux</div>
+                            <div class="h3 mb-0" id="is-income">-</div>
+                            <div class="small text-secondary" id="is-growth">&nbsp;</div>
+                        </div></div></div>
+                        <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body">
+                            <div class="text-secondary small">Total sales</div>
+                            <div class="h3 mb-0" id="is-sales">-</div>
+                            <div class="small text-secondary">What customers were charged</div>
+                        </div></div></div>
+                        <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body">
+                            <div class="text-secondary small">Refunds</div>
+                            <div class="h3 mb-0" id="is-refunds">-</div>
+                            <div class="small text-secondary">Given back to customers</div>
+                        </div></div></div>
+                        <div class="col-6 col-lg-3"><div class="card card-sm"><div class="card-body">
+                            <div class="text-secondary small">Number of sales</div>
+                            <div class="h3 mb-0" id="is-count">-</div>
+                            <div class="small text-secondary">Bookings, orders and tickets</div>
+                        </div></div></div>
+                    </div>
+
+                    <div class="row row-cards mb-3">
+                        <div class="col-12 col-lg-5">
+                            <div class="card">
+                                <div class="card-header"><h3 class="card-title">Income by source</h3></div>
+                                <div class="card-body"><div id="is-source-chart" style="min-height:280px"></div></div>
+                            </div>
+                        </div>
+                        <div class="col-12 col-lg-7">
+                            <div class="card">
+                                <div class="card-header"><h3 class="card-title" id="is-trend-title">Income per day</h3></div>
+                                <div class="card-body"><div id="is-trend-chart" style="min-height:280px"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header"><h3 class="card-title">Every source</h3></div>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter card-table">
+                                <thead><tr>
+                                    <th>Source</th>
+                                    <th class="text-end">Sales</th>
+                                    <th class="text-end">Sales value</th>
+                                    <th class="text-end">Refunds</th>
+                                    <th class="text-end">Income</th>
+                                    <th class="text-end">Share</th>
+                                    <th class="text-end">Period before</th>
+                                    <th class="text-end">Change</th>
+                                </tr></thead>
+                                <tbody id="is-tbody"><tr><td colspan="8" class="text-center text-secondary py-3">Loading…</td></tr></tbody>
+                                <tfoot id="is-tfoot"></tfoot>
+                            </table>
+                        </div>
+                        <div class="card-footer text-secondary small">
+                            Bookings count on the day they are completed, academy payments when verified, and everything else on the day it was bought.
+                            For marketplace sellers and partners, income is Hairlux's commission only.
+                            Wallet top-ups are not income: the money counts when it is spent.
+                            This page is separate from Revenue and Profit on Business Snapshot, which cover the salon only.
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="./assets/js/apexcharts.min.js"></script>
+    <script src="./assets/js/api-utils/auth.js"></script>
+    <script src="./assets/js/api-utils/branches.js"></script>
+    <script src="./assets/js/api-utils/business-intelligence.js"></script>
+    <script src="./assets/js/api-utils/rbac.js"></script>
+    <script src="./assets/js/income-by-source-page.js"></script>
+<script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>
