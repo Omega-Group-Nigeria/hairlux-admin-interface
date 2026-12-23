@@ -1614,8 +1614,8 @@
                     '<button class="btn btn-outline-warning btn-oc-status" data-id="' + esc(s.id) + '">Update Status</button>' +
                     '<button class="btn btn-outline-primary btn-oc-transfer" data-id="' + esc(s.id) + '">Transfer Branch</button>' +
                     adminAccessBtnHtml +
-                    '<button class="btn btn-outline-danger btn-oc-archive" data-id="' + esc(s.id) + '">Archive</button>' +
-                    '<button class="btn btn-outline-success btn-oc-restore" data-id="' + esc(s.id) + '">Restore</button>';
+                    (RBAC.can('staff:archive') ? '<button class="btn btn-outline-danger btn-oc-archive" data-id="' + esc(s.id) + '">Archive</button>' : '') +
+                    (RBAC.can('staff:restore') ? '<button class="btn btn-outline-success btn-oc-restore" data-id="' + esc(s.id) + '">Restore</button>' : '');
             } catch (err) {
                 body.innerHTML = '<div class="alert alert-danger">' + esc(err.message || "Failed to load staff") + '</div>';
             }

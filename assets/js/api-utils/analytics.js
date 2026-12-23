@@ -454,27 +454,27 @@ const Analytics = (() => {
     const start = daysAgo(days);
     const end   = today();
 
-    try {
-      // The commerce row loads on its own: a failure there leaves the rest alone.
+    // The API refuses figures this role may not see, so only ask for the rest
+    // (index.html hides those cards). Each part loads on its own.
+    const seesBookings = RBAC.can("dashboard:view_bookings_metrics");
+    const seesRevenue = RBAC.can("dashboard:view_revenue_metrics");
+    const part = (promise, render) => promise.then(render).catch((err) => {
+      console.error("[Analytics] Failed to load dashboard data:", err);
+    });
+
+    if (seesRevenue) {
       getCommerce().then(renderCommerce).catch(function (err) {
         console.warn("[Analytics] commerce figures:", err);
         var row = document.getElementById("metric-commerce-row");
         if (row) row.querySelectorAll(".card-body").forEach(function (b) { b.innerHTML = '<div class="text-danger small">Could not load.</div>'; });
       });
-      const [dashData, revenueData, bookingData, recentBookings] = await Promise.all([
-        getDashboard(),
-        getRevenue(start, end),
-        getBookingTrends(start, end),
-        getRecentBookings(5),
-      ]);
-
-      renderKpiCards(dashData);
-      renderRevenueChart(revenueData);
-      renderBookingTrendsChart(bookingData);
-      renderRecentBookings(recentBookings);
-    } catch (err) {
-      console.error("[Analytics] Failed to load dashboard data:", err);
     }
+    await Promise.all([
+      part(getDashboard(), renderKpiCards),
+      seesRevenue && part(getRevenue(start, end), renderRevenueChart),
+      seesBookings && part(getBookingTrends(start, end), renderBookingTrendsChart),
+      seesBookings && part(getRecentBookings(5), renderRecentBookings),
+    ]);
   }
 
   // ─── Expose ──────────────────────────────────────────────────────────────────

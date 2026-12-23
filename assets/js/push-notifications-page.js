@@ -326,6 +326,46 @@
             '<tbody>' + rows + '</tbody></table></div>';
     }
 
+    /** People who tapped it. The app reports taps, so none yet may only mean older app versions. */
+    function openedLine(c) {
+        if ((c.status !== 'SENT' && c.status !== 'FAILED') || (!c.devices && !c.opened)) return '';
+        if (!c.opened) return '<div class="small text-secondary mt-1">No opens recorded</div>';
+        var pct = c.recipients ? ' (' + (Math.round(c.opened / c.recipients * 1000) / 10) + '% of people sent to)' : '';
+        return '<div class="small mt-1"><strong>Opened by ' + esc(plural(c.opened, 'person').replace('persons', 'people')) + '</strong>' + esc(pct) +
+            ' · <a href="#" data-opens="' + esc(c.id) + '" data-title="' + esc(c.title) + '">See who</a></div>';
+    }
+
+    var _opensId = null, _opensPage = 1;
+
+    async function loadOpens() {
+        var id = _opensId, page = _opensPage;
+        $('opens-prev').disabled = $('opens-next').disabled = true;
+        $('opens-list').innerHTML = '<div class="text-secondary py-3 text-center">Loading...</div>';
+        try {
+            var res = await PushCampaigns.opens(id, page);
+            if (id !== _opensId || page !== _opensPage) return; // another one was opened meanwhile
+            $('opens-label').textContent = plural(res.meta.total, 'person').replace('persons', 'people') +
+                (res.meta.totalPages > 1 ? ' · page ' + res.meta.page + ' of ' + res.meta.totalPages : '');
+            $('opens-prev').disabled = page <= 1;
+            $('opens-next').disabled = page >= res.meta.totalPages;
+            $('opens-list').innerHTML = '<div class="table-responsive"><table class="table table-sm table-vcenter mb-0"><thead><tr><th>Name</th><th>App</th><th>Phone</th><th>First opened</th></tr></thead><tbody>' +
+                res.data.map(function (o) {
+                    return '<tr><td>' + esc(o.name) + '</td><td>' + esc(APP[o.app] || o.app) + '</td><td>' + esc(PHONE[o.platform] || '-') + '</td><td>' + esc(fmt(o.openedAt)) + '</td></tr>';
+                }).join('') + '</tbody></table></div>';
+        } catch (e) {
+            if (id === _opensId) $('opens-list').innerHTML = '<div class="text-danger py-3 text-center">' + esc(e.message) + '</div>';
+        }
+    }
+
+    function showOpens(id, title) {
+        _opensId = id;
+        _opensPage = 1;
+        $('opens-title').textContent = title;
+        $('opens-label').textContent = '';
+        bootstrap.Modal.getOrCreateInstance($('modal-opens')).show();
+        loadOpens();
+    }
+
     async function load() {
         clearTimeout(_refreshTimer);
         try {
@@ -350,7 +390,7 @@
                     (c.category ? '<div class="small text-truncate">Opens category: ' + esc(c.category.name) + '</div>' : '') +
                     (c.imageUrl ? '<img src="' + esc(c.imageUrl) + '" alt="Cover image" class="rounded mt-2" style="width:160px;aspect-ratio:2/1;object-fit:cover">' : '') + '</div>' +
                     '<span class="badge ' + st.cls + ' align-self-start">' + esc(st.label) + '</span></div>' +
-                    '<div class="small mt-1">' + esc(AUDIENCE[c.audience] || c.audience) + ', ' + esc(PLATFORM[c.platform] || c.platform) + ' · ' + results(c) + '</div>' + breakdownTable(c) +
+                    '<div class="small mt-1">' + esc(AUDIENCE[c.audience] || c.audience) + ', ' + esc(PLATFORM[c.platform] || c.platform) + ' · ' + results(c) + '</div>' + openedLine(c) + breakdownTable(c) +
                     '<div class="small text-secondary mt-1">' + (c.status === 'SCHEDULED' ? 'Scheduled' : 'Created') + ' by ' + esc(c.createdBy || 'an admin') + ' · ' + esc(fmt(c.createdAt)) +
                     (c.sentAt ? ' · sent ' + esc(fmt(c.sentAt)) : '') + '</div>' + actions + '</div>';
             }).join('') : '<div class="list-group-item text-center text-secondary py-5">No notifications here yet.</div>';
@@ -436,8 +476,12 @@
             var c = e.target.closest('[data-cancel]');
             if (c) return askToCancel(c.dataset.cancel);
             var s = e.target.closest('[data-send-now]');
-            if (s) askToSendNow(s.dataset.sendNow);
+            if (s) return askToSendNow(s.dataset.sendNow);
+            var o = e.target.closest('[data-opens]');
+            if (o) { e.preventDefault(); showOpens(o.dataset.opens, o.dataset.title); }
         });
+        $('opens-prev').addEventListener('click', function () { _opensPage--; loadOpens(); });
+        $('opens-next').addEventListener('click', function () { _opensPage++; loadOpens(); });
         $('btn-prev').addEventListener('click', function () { if (_page > 1) { _page--; load(); } });
         $('btn-next').addEventListener('click', function () { if (_meta && _page < _meta.totalPages) { _page++; load(); } });
         load();
