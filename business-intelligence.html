@@ -265,7 +265,7 @@
                             </div>
                         </div>
                         <div class="col-12 col-lg-6">
-                            <div class="card card-sm">
+                            <div class="card card-sm" id="bi-revenue-breakdown-card">
                                 <div class="card-body">
                                     <div class="text-secondary small mb-2">Revenue Breakdown</div>
                                     <div id="bi-revenue-breakdown-chart" style="height:170px"></div>
@@ -447,6 +447,7 @@
     <script src="./assets/js/api-utils/services.js"></script>
     <script src="./assets/js/api-utils/business-intelligence.js"></script>
     <script src="./assets/js/api-utils/rbac.js"></script>
+    <script src="./assets/js/bi-card-details.js"></script>
     <script src="./assets/js/simple-pager.js"></script>
     <!-- Page guard: same read permission that shows this page in the sidebar (NavConfig). -->
     <script>document.addEventListener('DOMContentLoaded', function () { RBAC.applyPageGuardForCurrentPage(); });</script>
@@ -736,6 +737,7 @@
         var _drilldownBaseFilters = {};
 
         function openRevenueDrilldown() {
+            if (window._biSnapshot && window._biSnapshot.revenue && window._biSnapshot.revenue.restricted) return; // the card already explains why
             _drilldownBaseFilters = {
                 branchId: document.getElementById('bi-branch').value || undefined,
                 dateFrom: document.getElementById('bi-date-from').value,
@@ -1010,6 +1012,7 @@
         })();
         document.getElementById('bi-obligation-toggle').addEventListener('change', renderGrossProfitWithObligationToggle);
         document.getElementById('bi-revenue-card').addEventListener('click', openRevenueDrilldown);
+        BiDetail.clickable(document.getElementById('bi-revenue-breakdown-card'), openRevenueDrilldown, document.querySelector('#bi-revenue-breakdown-card .text-secondary.small'));
 
         // ── Quick-insight modal for the other 8 KPI cards ──────────────────
         var _insightModal = null;
@@ -1131,6 +1134,36 @@
             },
         };
 
+        /** The full list behind a card, opened over this page. Null when the user's role cannot see it. */
+        function insightList(cardKey, segment) {
+            var s = window._biSnapshot;
+            var ctx = { branchId: document.getElementById('bi-branch').value || undefined, dateFrom: s.period.dateFrom, dateTo: s.period.dateTo };
+            if (cardKey === 'totalBankTransfers') return BiDetail.views.bankTransfers(ctx);
+            if (cardKey === 'customers') return RBAC.can('business_intelligence:customers_sales:read') ? BiDetail.views.customers(ctx, segment || '') : null;
+            if (!RBAC.can('business_intelligence:cost_inventory_financial:read')) return null;
+            if (cardKey === 'expenses') return BiDetail.views.expenses(ctx);
+            if (cardKey === 'inventoryValue') return BiDetail.views.inventory(ctx);
+            return null;
+        }
+        async function openInsightList(cardKey, btn, segment) {
+            var view;
+            if (cardKey === 'outstandingPayables' || cardKey === 'vendorOverpayments') {
+                btn.disabled = true;
+                try {
+                    var d = await BusinessIntelligence.getFinancialPositionInsights();
+                    view = cardKey === 'outstandingPayables' ? BiDetail.views.payables(d) : BiDetail.views.overpayments(d);
+                } catch (err) {
+                    document.getElementById('bi-insight-body').insertAdjacentHTML('beforeend', '<div class="text-danger small mt-2">' + esc(err.message || 'Could not load the list.') + '</div>');
+                    return;
+                } finally { btn.disabled = false; }
+            } else view = insightList(cardKey, segment);
+            if (!view) return;
+            // Wait for the small window to close, or the page is left unable to scroll.
+            document.getElementById('bi-insight-modal').addEventListener('hidden.bs.modal', function () { BiDetail.open(view); }, { once: true });
+            _insightModal.hide();
+        }
+        var BI_LIST_BUTTONS = { expenses: 'See every expense', inventoryValue: 'See every item', customers: 'See the customers', totalBankTransfers: 'See every transfer', outstandingPayables: 'See each supplier', vendorOverpayments: 'See each supplier' };
+
         function openInsight(cardKey) {
             var card = document.querySelector('[data-kpi-card="' + cardKey + '"]');
             if (card && card.classList.contains('kpi-restricted')) return; // overlay already explains why
@@ -1140,14 +1173,17 @@
             var result = renderer(s);
             document.getElementById('bi-insight-title').textContent = result.title;
             document.getElementById('bi-insight-body').innerHTML = result.body;
-            document.getElementById('bi-insight-footer').innerHTML = result.footer;
+            var supplier = cardKey === 'outstandingPayables' || cardKey === 'vendorOverpayments';
+            var hasList = supplier ? RBAC.can('business_intelligence:cost_inventory_financial:read') : !!insightList(cardKey);
+            document.getElementById('bi-insight-footer').innerHTML = (hasList ? '<button type="button" class="btn btn-primary" onclick="openInsightList(\'' + cardKey + '\', this)">' + BI_LIST_BUTTONS[cardKey] + '</button>' : '') +
+                (hasList ? result.footer.replace('btn btn-primary', 'btn btn-outline-primary') : result.footer);
             if (!_insightModal) _insightModal = new bootstrap.Modal(document.getElementById('bi-insight-modal'));
             _insightModal.show();
         }
 
         Object.keys(BI_INSIGHT_RENDERERS).forEach(function (cardKey) {
             var card = document.querySelector('[data-kpi-card="' + cardKey + '"]');
-            if (card) card.addEventListener('click', function () { openInsight(cardKey); });
+            if (card) BiDetail.clickable(card, function () { openInsight(cardKey); }, card.querySelector('.text-secondary.small'));
         });
 
         // ---- Targets modal ----

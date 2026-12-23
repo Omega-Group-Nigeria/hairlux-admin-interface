@@ -392,6 +392,7 @@
     <script src="./assets/js/api-utils/branches.js"></script>
     <script src="./assets/js/api-utils/business-intelligence.js"></script>
     <script src="./assets/js/api-utils/rbac.js"></script>
+    <script src="./assets/js/bi-card-details.js"></script>
     <script src="./assets/js/simple-pager.js"></script>
     <script>
         Auth.requireAuth();
@@ -548,11 +549,108 @@
                 renderCostInsights(results[0]);
                 renderInventoryInsights(results[1]);
                 renderFinancialPosition(results[2]);
+                cards = { cost: results[0], stock: results[1], money: results[2], ctx: { branchId: branchId, dateFrom: results[0].period.dateFrom, dateTo: results[0].period.dateTo } };
             } catch (err) {
                 errEl.textContent = err.message || 'Failed to load Cost, Inventory & Financial Position.';
                 errEl.classList.remove('d-none');
             }
         }
+
+        // ── What opens when a card is clicked (assets/js/bi-card-details.js) ──
+        var cards = null;
+        var fmt = BusinessIntelligence.formatMoney;
+        function categoriesView(title, note, summary, rows, last, empty) {
+            return {
+                title: title, note: note, hint: 'Click a category to see its payments.', summary: summary, rows: rows, empty: empty || 'No expenses recorded in this period.',
+                canOpen: function (c) { return c.amount > 0; },
+                onRow: function (c) { return BiDetail.views.expenses(cards.ctx, c.category); },
+                columns: [
+                    { label: 'Category', html: function (c) { return BiDetail.esc(categoryLabel(c.category)); } },
+                    { label: 'Amount', end: true, html: function (c) { return fmt(c.amount); } },
+                ].concat(last),
+            };
+        }
+        var beforeCols = [
+            { label: 'Period before', end: true, html: function (c) { return fmt(c.previousAmount); } },
+            { label: 'Change', end: true, html: function (c) { return BiDetail.change(c.growthPercent, true); } },
+        ];
+        function ofTotal(total) { return [{ label: 'Share', end: true, html: function (c) { return BiDetail.percent(c.amount, total); } }]; }
+        function stockView(title, note, rows, columns, empty, summary) {
+            return {
+                title: title, note: note, summary: summary, rows: rows, empty: empty, search: true,
+                text: function (i) { return i.itemName + ' ' + branchLabel(i); },
+                columns: [{ label: 'Item', html: function (i) { return BiDetail.two(i.itemName, branchLabel(i)); } }].concat(columns),
+            };
+        }
+        function num(label, key) { return { label: label, end: true, html: function (i) { return BiDetail.count(i[key]); } }; }
+        function whenReady(fn) { return function () { return cards && fn(cards); }; }
+        BiDetail.attach({
+            'cif-total-expenses': whenReady(function (c) {
+                return categoriesView('Total Expenses', 'Compared with the same number of days before.', [['Total expenses', fmt(c.cost.totalExpenses)], ['Period before', fmt(c.cost.previousTotalExpenses)]], c.cost.byCategory, beforeCols);
+            }),
+            'cif-expense-ratio': whenReady(function (c) {
+                return categoriesView('Expense Ratio', 'How much of every naira earned went on expenses.',
+                    [['Expenses', fmt(c.cost.totalExpenses)], ['Revenue', fmt(c.cost.revenue)], ['Expenses ÷ revenue', c.cost.expenseRatioPercent === null ? '-' : c.cost.expenseRatioPercent.toFixed(1) + '%']],
+                    c.cost.byCategory, [{ label: 'Of revenue', end: true, html: function (r) { return BiDetail.percent(r.amount, c.cost.revenue); } }]);
+            }),
+            'cif-budget-status': whenReady(function (c) {
+                var b = c.cost.budgetVsActual, left = b ? b.targetValue - c.cost.totalExpenses : 0;
+                return categoriesView('Budget vs Actual', b ? 'The budget is the Expenses target for the month.' : 'No Expenses target is set for this month. Set one with Manage Targets on Business Snapshot.',
+                    (b ? [['Budget', fmt(b.targetValue)]] : []).concat([['Spent', fmt(c.cost.totalExpenses)]], b ? [[left >= 0 ? 'Left to spend' : 'Over budget by', fmt(Math.abs(left))]] : []),
+                    c.cost.byCategory, ofTotal(c.cost.totalExpenses));
+            }),
+            'cif-unusual-count': whenReady(function (c) {
+                return categoriesView('Unusual Movements', 'Categories that moved by half or more against the same number of days before.', null,
+                    c.cost.byCategory.filter(function (x) { return x.unusualMovement; }), beforeCols, 'Nothing unusual in this period.');
+            }),
+            'cif-inv-value': whenReady(function (c) { return BiDetail.views.inventory(c.ctx); }),
+            'cif-wastage-value': whenReady(function (c) {
+                return stockView('Wastage', 'Items recorded as damaged, lost or expired in the last 30 days, at cost price.', c.stock.wastage.items,
+                    [num('Units lost', 'unitsLost'), { label: 'Value', end: true, html: function (i) { return i.estimatedValue === null ? '<span class="text-warning">No cost price</span>' : fmt(i.estimatedValue); } }],
+                    'No wastage in the last 30 days.', [['Total', fmt(c.stock.wastage.totalEstimatedValue)]]);
+            }),
+            'cif-dead-count': whenReady(function (c) { return stockView('Dead Stock Items', 'In stock, but none sold or used in the last 30 days.', c.stock.deadStock, [num('Units left', 'currentStock')], 'No dead stock.'); }),
+            'cif-reorder-count': whenReady(function (c) {
+                return stockView('Reorder Needed', 'At or below the low-stock level.', c.stock.reorderNeeded, [num('In stock', 'currentStock'), num('Low-stock level', 'lowStockThreshold'), num('Suggested order', 'suggestedReorderQuantity')], 'Nothing needs reordering.');
+            }),
+            'cif-payables': whenReady(function (c) { return BiDetail.views.payables(c.money); }),
+            'cif-vendor-overpayments': whenReady(function (c) { return BiDetail.views.overpayments(c.money); }),
+            'cif-obligations': whenReady(function (c) {
+                var o = c.money.obligations, b = o.breakdown;
+                var supplier = 'Supplier payables';
+                return {
+                    title: 'Total Obligations', note: 'Money Hairlux holds or owes that is not its own to spend. Click supplier payables to see each supplier.', summary: [['Total', fmt(o.total)]],
+                    rows: [
+                        { label: supplier, about: 'Goods bought and not fully paid for', amount: b.vendorPayables },
+                        { label: 'Staff wallet balances', about: 'Money staff have not withdrawn', amount: b.staffWalletBalances },
+                        { label: 'Customer wallet balances', about: 'Paid in by customers, not yet spent', amount: b.customerWalletBalances },
+                        { label: 'Unpaid staff commission', about: 'Earned on payslips, not yet paid', amount: b.unpaidStaffCommission },
+                    ],
+                    canOpen: function (r) { return r.label === supplier; },
+                    onRow: function () { return BiDetail.views.payables(c.money); },
+                    columns: [
+                        { label: 'Obligation', html: function (r) { return BiDetail.two(r.label, r.about); } },
+                        { label: 'Share', end: true, html: function (r) { return BiDetail.percent(r.amount, o.total); } },
+                        { label: 'Amount', end: true, html: function (r) { return fmt(r.amount); } },
+                    ],
+                };
+            }),
+            'cif-software-runrate': whenReady(function (c) {
+                var s = c.money.softwareCosts;
+                if (!s) return null;
+                return {
+                    title: 'Software Costs', note: 'Bills overdue or due in the next 30 days.',
+                    summary: [['Cost per month', fmt(s.monthlyRunRateNgn)], ['Due in 30 days', fmt(s.dueNext30Days.amountNgn) + ' (' + s.dueNext30Days.count + ')'], ['Overdue', fmt(s.overdue.amountNgn) + ' (' + s.overdue.count + ')']],
+                    rows: s.bills, empty: 'No software bills due in the next 30 days.',
+                    link: { href: 'software-costs.html', label: 'Open Software Costs' },
+                    columns: [
+                        { label: 'Software', html: function (r) { return BiDetail.esc(r.name); } },
+                        { label: 'Due', html: function (r) { return BiDetail.two(BiDetail.date(r.nextDueDate), r.daysUntilDue < 0 ? Math.abs(r.daysUntilDue) + ' day(s) overdue' : r.daysUntilDue === 0 ? 'Today' : 'In ' + r.daysUntilDue + ' day(s)'); } },
+                        { label: 'Amount', end: true, html: function (r) { return r.amountNgn === null ? 'No naira amount' : (r.estimate ? 'About ' : '') + fmt(r.amountNgn); } },
+                    ],
+                };
+            }),
+        });
 
         var _cifCategoryChart = null;
         var _cifBranchChart = null;
