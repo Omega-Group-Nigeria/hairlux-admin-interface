@@ -37,6 +37,8 @@ const PushCampaigns = (function () {
         // Products (on sale in the app) and categories a notification can open.
         targets: (search) => apiFetch(base + '/targets' + qs({ search })),
         get: (id) => apiFetch(`${base}/${id}`),
+        // People who tapped it, newest first: { data, meta }.
+        opens: (id, page) => apiFetch(`${base}/${id}/opens` + qs({ page })),
         create: (payload) => apiFetch(base, jsonBody('POST', payload)),
         sendTest: (payload) => apiFetch(base + '/test', jsonBody('POST', payload)),
         cancel: (id) => apiFetch(`${base}/${id}/cancel`, jsonBody('POST')),

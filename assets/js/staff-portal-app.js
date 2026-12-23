@@ -54,18 +54,20 @@ async function initStaffPortal() {
   // Scanner works as soon as we know who is signed in (Salon Bookings access).
   initStaffReservationScanner();
 
+  // Same permissions the API checks: a module they don't have isn't requested.
+  var has = function (p) { return ((currentStaff && currentStaff.permissions) || []).indexOf(p) !== -1; };
   await Promise.allSettled([
     loadOnboarding(),
     loadDocuments(),
     loadAnnouncements(),
     loadDirectives(),
     loadAttendance(),
-    loadInventoryDashboard(),
+    has('staff-portal:inventory') && loadInventoryDashboard(),
     loadLeaveRequests(),
     loadMyApprovals(),
-    loadSalonBookings(),
-    loadTodayStylistPerformance(),
-    loadSalesData(),
+    has('staff-portal:bookings') && loadSalonBookings(),
+    has('staff-portal:bookings') && loadTodayStylistPerformance(),
+    has('staff-portal:sales') && loadSalesData(),
     loadPayrollSection(),
     loadCommission(),
     loadMyCompanyProperty(),
