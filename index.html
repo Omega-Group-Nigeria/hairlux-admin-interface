@@ -799,7 +799,7 @@
 
             // ── Load dashboard KPIs + charts ─────────────────────────────────
             Analytics.loadDashboard({ days: 30 });
-            loadHrSnapshot();
+            if (RBAC.can('dashboard:view_hr_metrics')) loadHrSnapshot();
 
             // ── Revenue range toggle buttons (7d / 30d / 90d) ────────────────
             document.querySelectorAll(".btn-group [data-days]").forEach(function (btn) {
@@ -811,10 +811,10 @@
                     const days = parseInt(btn.dataset.days, 10);
                     const start = Analytics.daysAgo(days);
                     const end = Analytics.today();
-                    Analytics.getRevenue(start, end)
+                    if (RBAC.can('dashboard:view_revenue_metrics')) Analytics.getRevenue(start, end)
                         .then(Analytics.renderRevenueChart)
                         .catch(console.error);
-                    Analytics.getBookingTrends(start, end)
+                    if (RBAC.can('dashboard:view_bookings_metrics')) Analytics.getBookingTrends(start, end)
                         .then(Analytics.renderBookingTrendsChart)
                         .catch(console.error);
                 });

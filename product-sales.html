@@ -303,6 +303,7 @@
             RBAC.applyPageGuardForCurrentPage(); // same read rule as the sidebar link (NavConfig)
             _pager = SimplePager.attach('#list-pager', { onChange: function () { renderTable(_filteredRows); } });
 
+            document.getElementById('btn-new').classList.toggle('d-none', !RBAC.can('product_sales:create'));
             document.getElementById('btn-new').addEventListener('click', openNewSale);
             document.getElementById('btn-save-sale').addEventListener('click', saveSale);
             document.getElementById('btn-add-item-row').addEventListener('click', function () { addItemRow(); });
@@ -403,7 +404,7 @@
                 var customer = s.customerName || s.customerPhone
                     ? esc(s.customerName || '') + (s.customerPhone ? ' (' + esc(s.customerPhone) + ')' : '')
                     : '<span class="text-secondary">Walk-in</span>';
-                var canVoid = s.status === 'COMPLETED';
+                var canVoid = s.status === 'COMPLETED' && RBAC.can('product_sales:void');
                 return '<tr>' +
                     '<td class="text-secondary small">' + new Date(s.createdAt).toLocaleString('en-NG') + '</td>' +
                     '<td>' + esc(s.branch ? s.branch.name : '-') + '</td>' +

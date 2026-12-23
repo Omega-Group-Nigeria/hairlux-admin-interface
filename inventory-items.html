@@ -971,11 +971,21 @@
             reloadItemsFromFirstPage();
         }
 
+        // Same permissions the API checks: inventory:manage to change stock,
+        // inventory:approve to answer requests.
+        function canManageStock() { return RBAC.can('inventory:manage'); }
+        function canApproveStock() { return RBAC.can('inventory:approve'); }
+        function applyActionPermissions() {
+            document.getElementById('btn-new-transfer').classList.toggle('d-none', !canManageStock());
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
             RBAC.fetchMe().then(function () {
                 RBAC.applyPageGuardForCurrentPage();
                 RBAC.applyNavVisibility();
+                applyActionPermissions();
             });
+            applyActionPermissions();
 
             var user = Auth.getUser();
             if (user) {
@@ -1424,7 +1434,9 @@
                         status = '<span class="badge bg-secondary-lt">Archived</span>' +
                             (i.archivedAt ? '<div class="text-secondary small">' + new Date(i.archivedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) + '</div>' : '') +
                             (i.archiveReason ? '<div class="text-secondary small">' + escapeHtml(i.archiveReason) + '</div>' : '');
-                        actions = '<button class="btn btn-sm btn-outline-primary me-1 btn-restore-item" data-id="' + i.id + '">Restore</button>' + historyBtn;
+                        actions = (canManageStock() ? '<button class="btn btn-sm btn-outline-primary me-1 btn-restore-item" data-id="' + i.id + '">Restore</button>' : '') + historyBtn;
+                    } else if (!canManageStock()) {
+                        actions = historyBtn;
                     } else {
                         // Only items not linked to a product master record can be archived.
                         var archiveBtn = i.productId ? '' :
@@ -1871,7 +1883,7 @@
                     }
                     tbody.innerHTML = pageRows.map(function (a) {
                         var stageColor = Inventory.ALERT_STAGE_COLORS[a.currentStage] || 'bg-secondary-lt';
-                        var action = resolved ? '' : '<button class="btn btn-sm btn-success btn-resolve-alert" data-id="' + a.id + '">Resolve</button>';
+                        var action = resolved || !canManageStock() ? '' : '<button class="btn btn-sm btn-success btn-resolve-alert" data-id="' + a.id + '">Resolve</button>';
                         var checkbox = resolved ? '' : '<input type="checkbox" class="form-check-input chk-low-stock-alert" data-id="' + a.id + '"' + (_selectedLowStockAlertIds[a.id] ? ' checked' : '') + '>';
                         return '<tr>' +
                             '<td>' + checkbox + '</td>' +
@@ -1922,7 +1934,7 @@
                     }
                     tbody.innerHTML = pageRows.map(function (a) {
                         var severityColor = a.severity === 'EXPIRED' ? 'bg-danger-lt' : 'bg-warning-lt';
-                        var action = resolved ? '' : '<button class="btn btn-sm btn-success btn-resolve-expiry-alert" data-id="' + a.id + '">Resolve</button>';
+                        var action = resolved || !canManageStock() ? '' : '<button class="btn btn-sm btn-success btn-resolve-expiry-alert" data-id="' + a.id + '">Resolve</button>';
                         var checkbox = resolved ? '' : '<input type="checkbox" class="form-check-input chk-expiry-alert" data-id="' + a.id + '"' + (_selectedExpiryAlertIds[a.id] ? ' checked' : '') + '>';
                         return '<tr>' +
                             '<td>' + checkbox + '</td>' +
@@ -2068,7 +2080,7 @@
                     }
                     tbody.innerHTML = pageRows.map(function (t) {
                         var statusColor = Inventory.TRANSFER_STATUS_COLORS[t.status] || 'bg-secondary-lt';
-                        var actions = t.status === 'PENDING'
+                        var actions = t.status === 'PENDING' && canApproveStock()
                             ? '<button class="btn btn-sm btn-success me-1 btn-approve-transfer" data-id="' + t.id + '">Approve</button>' +
                             '<button class="btn btn-sm btn-outline-danger me-1 btn-reject-transfer" data-id="' + t.id + '">Reject</button>' +
                             '<button class="btn btn-sm btn-outline-secondary btn-reassign-transfer" data-id="' + t.id + '">Reassign</button>'
@@ -2219,7 +2231,7 @@
                         var statusColor = Inventory.TRANSFER_STATUS_COLORS[r.status] || 'bg-secondary-lt';
                         var delta = r.quantityDelta > 0 ? '+' + r.quantityDelta : String(r.quantityDelta);
                         var deltaColor = r.quantityDelta > 0 ? 'text-success' : 'text-danger';
-                        var actions = r.status === 'PENDING'
+                        var actions = r.status === 'PENDING' && canApproveStock()
                             ? '<button class="btn btn-sm btn-success me-1 btn-approve-adjustment" data-id="' + r.id + '">Approve</button>' +
                             '<button class="btn btn-sm btn-outline-danger me-1 btn-reject-adjustment" data-id="' + r.id + '">Reject</button>' +
                             '<button class="btn btn-sm btn-outline-secondary btn-reassign-adjustment" data-id="' + r.id + '">Reassign</button>'
