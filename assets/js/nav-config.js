@@ -118,6 +118,7 @@ var NavConfig = window.NavConfig || (() => {
             icon: "businessIntelligence",
             children: [
                 { label: "Business Snapshot", href: "business-intelligence.html", permission: read("business_intelligence:read") },
+                { label: "Income by Source", href: "income-by-source.html", permission: read("business_intelligence:income_by_source:read") },
                 { label: "Performance & Comparison", href: "performance-comparison.html", permission: read("business_intelligence:performance_comparison:read") },
                 { label: "Customers & Sales", href: "customers-sales.html", permission: read("business_intelligence:customers_sales:read") },
                 { label: "Cost, Inventory & Financial Position", href: "cost-inventory-financial.html", permission: read("business_intelligence:cost_inventory_financial:read") },

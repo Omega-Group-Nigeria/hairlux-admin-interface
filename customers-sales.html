@@ -105,7 +105,7 @@
                             </div>
                             <div class="text-secondary small mt-2">Customer figures below are always all-time
                                 (lifecycle is a standing classification, not a date range): only the Sales section
-                                respects the period above.</div>
+                                respects the period above. App bookings are included in both.</div>
                         </div>
                     </div>
 
@@ -272,6 +272,7 @@
     <script src="./assets/js/api-utils/branches.js"></script>
     <script src="./assets/js/api-utils/business-intelligence.js"></script>
     <script src="./assets/js/api-utils/rbac.js"></script>
+    <script src="./assets/js/bi-card-details.js"></script>
     <script src="./assets/js/simple-pager.js"></script>
     <script>
         Auth.requireAuth();
@@ -390,11 +391,68 @@
                 ]);
                 renderCustomerInsights(results[0]);
                 renderSalesInsights(results[1]);
+                cards = { customers: results[0], sales: results[1], ctx: { branchId: branchId, dateFrom: results[1].period.dateFrom, dateTo: results[1].period.dateTo } };
             } catch (err) {
                 errEl.textContent = err.message || 'Failed to load Customers & Sales.';
                 errEl.classList.remove('d-none');
             }
         }
+
+        // ── What opens when a card is clicked (assets/js/bi-card-details.js) ──
+        var cards = null;
+        function customerCard(segment) { return function () { return cards && BiDetail.views.customers(cards.ctx, segment); }; }
+        function serviceCard(title, note, compare) {
+            return function () {
+                if (!cards) return null;
+                // The sales themselves come from Business Snapshot's list, which has its own permission.
+                var canList = RBAC.can('business_intelligence:read');
+                return {
+                    title: title, note: note, hint: canList ? 'Click a service to see its sales.' : '', search: true,
+                    empty: 'No services to compare in this period.',
+                    rows: cards.sales.revenueByService.filter(function (r) { return !compare || r.growthPercent !== null; }).sort(compare || function (a, b) { return b.revenue - a.revenue; }),
+                    text: function (r) { return r.serviceName; },
+                    onRow: canList ? function (r) { return BiDetail.views.sales(cards.ctx, r.serviceId, r.serviceName); } : null,
+                    columns: [
+                        { label: 'Service', html: function (r) { return BiDetail.two(r.serviceName, BiDetail.count(r.unitsSold) + ' done'); } },
+                        { label: 'Revenue', end: true, html: function (r) { return BusinessIntelligence.formatMoney(r.revenue); } },
+                        { label: 'Period before', end: true, html: function (r) { return BusinessIntelligence.formatMoney(r.previousRevenue); } },
+                        { label: 'Change', end: true, html: function (r) { return BiDetail.change(r.growthPercent); } },
+                    ],
+                };
+            };
+        }
+        BiDetail.attach({
+            'cs-total': customerCard(''), 'cs-new': customerCard('NEW'), 'cs-active': customerCard('ACTIVE'),
+            'cs-atrisk': customerCard('AT_RISK'), 'cs-dormant': customerCard('DORMANT'),
+            'cs-avg-spend': function () {
+                if (!cards) return null;
+                var s = cards.customers.summary;
+                var tier = function (label, n) { return { label: label, n: n }; };
+                return {
+                    title: 'Average Spend & Visits', note: 'All-time figures, app bookings included.',
+                    summary: [['Total spent', BusinessIntelligence.formatMoney(s.totalSpend)], ['Customers', BiDetail.count(s.totalCustomers)], ['Average spend per customer', BusinessIntelligence.formatMoney(s.averageSpend)],
+                        ['Total visits', BiDetail.count(s.totalVisits)], ['Average visits per customer', cards.customers.averageVisitFrequency], ['Average spend per visit', s.totalVisits ? BusinessIntelligence.formatMoney(s.totalSpend / s.totalVisits) : '-']],
+                    rows: [tier('VIP', s.vipCustomers), tier('Premium', s.premiumCustomers), tier('Standard', s.standardValueCustomers)],
+                    columns: [
+                        { label: 'Spending level', html: function (r) { return BiDetail.esc(r.label); } },
+                        { label: 'Customers', end: true, html: function (r) { return BiDetail.count(r.n); } },
+                        { label: 'Share', end: true, html: function (r) { return BiDetail.percent(r.n, s.totalCustomers); } },
+                    ],
+                };
+            },
+            'cs-avg-txn': function () {
+                if (!cards) return null;
+                if (RBAC.can('business_intelligence:read')) return BiDetail.views.sales(cards.ctx, undefined, 'Average Transaction Value: every sale');
+                return {
+                    title: 'Average Transaction Value', summary: [['Average', BusinessIntelligence.formatMoney(cards.sales.averageTransactionValue)]],
+                    rows: cards.sales.revenueByBranch, empty: 'No sales in this period.',
+                    columns: [{ label: 'Branch', html: function (r) { return BiDetail.esc(r.branchName); } }, { label: 'Revenue', end: true, html: function (r) { return BusinessIntelligence.formatMoney(r.revenue); } }],
+                };
+            },
+            'cs-top-service': serviceCard('Services by Revenue', 'Every service sold in this period, highest first.'),
+            'cs-growing-service': serviceCard('Fastest Growing Services', 'Against the same number of days before this period.', function (a, b) { return b.growthPercent - a.growthPercent; }),
+            'cs-declining-service': serviceCard('Fastest Declining Services', 'Against the same number of days before this period.', function (a, b) { return a.growthPercent - b.growthPercent; }),
+        });
 
         var _csLifecycleChart = null;
         var _csBranchChart = null;

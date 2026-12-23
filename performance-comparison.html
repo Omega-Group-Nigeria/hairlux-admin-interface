@@ -73,10 +73,6 @@
                             <div class="page-pretitle">Business Intelligence</div>
                             <h2 class="page-title">Performance &amp; Comparison</h2>
                         </div>
-                        <div class="col-auto d-none" id="pc-backfill-btn-wrap">
-                            <button type="button" class="btn btn-outline-secondary" id="btn-pc-backfill">Backfill
-                                History</button>
-                        </div>
                     </div>
                 </div>
             </div>
@@ -201,48 +197,6 @@
         </div>
     </div>
 
-    <!-- Backfill modal -->
-    <div class="modal modal-blur fade" id="modal-pc-backfill" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title">Backfill KPI History</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-danger d-none" id="pc-backfill-error"></div>
-                    <p class="text-secondary small">Precomputes daily revenue/profit/expenses/customer figures per
-                        branch so comparisons above have history to work with, instead of waiting for the nightly job
-                        to build it up one day at a time. Safe to re-run.</p>
-                    <div class="mb-3">
-                        <label class="form-label">Branch <span class="text-secondary">(blank = every branch)</span></label>
-                        <select class="form-select" id="pc-backfill-branch">
-                            <option value="">All Branches</option>
-                        </select>
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-6">
-                            <label class="form-label">From <span class="text-secondary">(default: 30 days
-                                    back)</span></label>
-                            <input type="date" class="form-control" id="pc-backfill-from">
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label">To <span class="text-secondary">(default: yesterday)</span></label>
-                            <input type="date" class="form-control" id="pc-backfill-to">
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-link link-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button class="btn btn-primary" id="btn-run-pc-backfill">
-                        <span class="spinner-border spinner-border-sm me-1 d-none" id="spinner-pc-backfill"></span>
-                        Run Backfill
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
     <script src="./assets/js/tabler.min.js"></script>
     <script src="./assets/js/apexcharts.min.js"></script>
     <script src="./assets/js/api-utils/auth.js"></script>
@@ -316,17 +270,11 @@
             var user = Auth.getUser();
             isAdmin = !!(user && (user.role === 'ADMIN' || user.role === 'SUPER_ADMIN'));
 
-            if (RBAC.can('business_intelligence:manage_targets')) {
-                document.getElementById('pc-backfill-btn-wrap').classList.remove('d-none');
-            }
-
             try {
                 var branches = await Branches.getBranches();
                 var options = branches.map(function (b) { return '<option value="' + b.id + '">' + esc(b.name) + '</option>'; }).join('');
                 document.getElementById('pc-branch').insertAdjacentHTML('beforeend', options);
-                document.getElementById('pc-backfill-branch').insertAdjacentHTML('beforeend', options);
                 RBAC.applyBranchScope(document.getElementById('pc-branch'));
-                RBAC.applyBranchScope(document.getElementById('pc-backfill-branch'));
             } catch (err) { /* branch pickers just stay at their default option */ }
 
             // Branch managers: no Company-wide view -- default to their branch.
@@ -474,7 +422,8 @@
             var pageRows = _pcPager.slice(_pcRows);
             if (!_pcRows.length) { tbody.innerHTML = ''; return; }
             tbody.innerHTML = pageRows.map(function (r) {
-                var varianceClass = r.varianceAbs > 0 ? 'text-green' : (r.varianceAbs < 0 ? 'text-red' : 'text-secondary');
+                var better = metric === 'EXPENSES' ? -r.varianceAbs : r.varianceAbs; // spending more is not good news
+                var varianceClass = better > 0 ? 'text-green' : (better < 0 ? 'text-red' : 'text-secondary');
                 return '<tr>' +
                     '<td>' + esc(r.entityName) + '</td>' +
                     '<td class="text-end">' + formatMetric(metric, r.actual) + '</td>' +
@@ -504,41 +453,6 @@
         }
 
         document.getElementById('btn-pc-reset').addEventListener('click', resetFilters);
-
-        document.getElementById('btn-pc-backfill').addEventListener('click', function () {
-            document.getElementById('pc-backfill-error').classList.add('d-none');
-            document.getElementById('pc-backfill-from').value = '';
-            document.getElementById('pc-backfill-to').value = '';
-            new bootstrap.Modal(document.getElementById('modal-pc-backfill')).show();
-        });
-
-        document.getElementById('btn-run-pc-backfill').addEventListener('click', async function () {
-            var errEl = document.getElementById('pc-backfill-error');
-            errEl.classList.add('d-none');
-            var payload = {
-                branchId: RBAC.scopeBranchId(document.getElementById('pc-backfill-branch').value) || undefined,
-                dateFrom: document.getElementById('pc-backfill-from').value || undefined,
-                dateTo: document.getElementById('pc-backfill-to').value || undefined,
-            };
-            var btn = this;
-            var spinner = document.getElementById('spinner-pc-backfill');
-            btn.disabled = true;
-            spinner.classList.remove('d-none');
-            try {
-                var result = await BusinessIntelligence.backfillDailyKpiSnapshot(payload);
-                bootstrap.Modal.getInstance(document.getElementById('modal-pc-backfill')).hide();
-                var infoEl = document.getElementById('pc-info');
-                infoEl.textContent = 'Backfilled ' + result.snapshotsComputed + ' branch-day snapshot(s) from ' + result.dateFrom + ' to ' + result.dateTo + '.';
-                infoEl.classList.remove('d-none');
-                load();
-            } catch (err) {
-                errEl.textContent = err.message || 'Backfill failed.';
-                errEl.classList.remove('d-none');
-            } finally {
-                btn.disabled = false;
-                spinner.classList.add('d-none');
-            }
-        });
 
         init();
     </script>
