@@ -37,14 +37,6 @@ const BusinessIntelligence = (() => {
         return apiFetch('/admin/business-intelligence/performance-comparison' + qs);
     }
 
-    async function backfillDailyKpiSnapshot(payload) {
-        return apiFetch('/admin/business-intelligence/daily-kpi-snapshot/backfill', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload || {}),
-        });
-    }
-
     async function getIncomeBySource(params = {}) {
         const q = new URLSearchParams();
         Object.keys(params).forEach((k) => { if (params[k]) q.set(k, params[k]); });
@@ -173,7 +165,6 @@ const BusinessIntelligence = (() => {
         listTargets,
         setTarget,
         getPerformanceComparison,
-        backfillDailyKpiSnapshot,
         getCustomerInsights,
         getSalesInsights,
         getCostInsights,
