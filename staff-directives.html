@@ -292,6 +292,12 @@
                         <label class="form-label" for="edit-directive-due">Due date</label>
                         <input type="date" class="form-control" id="edit-directive-due">
                     </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6"><label class="form-label" for="edit-directive-deliverable">Expected deliverable</label><textarea class="form-control" id="edit-directive-deliverable" rows="2" maxlength="1000"></textarea></div>
+                        <div class="col-md-6"><label class="form-label" for="edit-directive-success">How success is measured</label><textarea class="form-control" id="edit-directive-success" rows="2" maxlength="1000"></textarea></div>
+                        <div class="col-md-6"><label class="form-label" for="edit-directive-priority">Priority</label><select class="form-select" id="edit-directive-priority"><option value="LOW">Low</option><option value="NORMAL">Normal</option><option value="HIGH">High</option><option value="URGENT">Urgent</option></select></div>
+                        <div class="col-md-6 d-flex align-items-end"><label class="form-check"><input type="checkbox" class="form-check-input" id="edit-directive-counts"><span class="form-check-label">Counts towards the monthly performance score</span></label></div>
+                    </div>
                     <div class="mb-0">
                         <label class="form-label">Files</label>
                         <div id="edit-directive-documents"></div>
@@ -439,6 +445,12 @@
                 '<div class="mb-0 d-none task-all-wrap">' +
                 '<div class="text-secondary small">Every active staff member gets their own copy of this task: no selection needed.</div>' +
                 '</div>' +
+                '<div class="row g-2 mt-2">' +
+                '<div class="col-md-6"><label class="form-label">Expected deliverable</label><textarea class="form-control task-deliverable" rows="2" maxlength="1000"></textarea></div>' +
+                '<div class="col-md-6"><label class="form-label">How success is measured</label><textarea class="form-control task-success" rows="2" maxlength="1000"></textarea></div>' +
+                '<div class="col-md-6"><label class="form-label">Priority</label><select class="form-select task-priority"><option value="LOW">Low</option><option value="NORMAL" selected>Normal</option><option value="HIGH">High</option><option value="URGENT">Urgent</option></select></div>' +
+                '<div class="col-md-6 d-flex align-items-end"><label class="form-check"><input type="checkbox" class="form-check-input task-counts"><span class="form-check-label">Counts towards the monthly performance score</span></label></div>' +
+                '</div>' +
                 '<div class="mt-3">' +
                 '<label class="form-label">Files <span class="text-muted">(optional)</span></label>' +
                 '<div class="task-docs"></div>' +
@@ -533,6 +545,8 @@
         }
 
         var _directivesCache = [];
+        var PRIORITY = { LOW: ["Low", "secondary"], NORMAL: ["Normal", "secondary"], HIGH: ["High", "orange"], URGENT: ["Urgent", "red"] };
+        var APPROVAL = { PENDING: ["To approve", "yellow"], APPROVED: ["Approved", "green"], RETURNED: ["Sent back", "red"] };
 
         function isOverdue(d) {
             return d.dueDate && d.status !== "COMPLETED" && new Date(d.dueDate) < new Date();
@@ -564,14 +578,17 @@
                             var nFiles = (d.documents || []).length;
                             return '<tr>' +
                                 '<td class="fw-semibold">' + esc(d.title) +
+                                (d.priority === "HIGH" || d.priority === "URGENT" ? ' <span class="badge bg-' + PRIORITY[d.priority][1] + '-lt">' + PRIORITY[d.priority][0] + '</span>' : '') +
+                                (d.countsToScore ? ' <span class="badge bg-purple-lt">Scored</span>' : '') +
                                 (nFiles ? ' <span class="badge bg-azure-lt">' + nFiles + (nFiles === 1 ? ' file' : ' files') + '</span>' : '') + '</td>' +
                                 '<td>' + esc(assignedTo) + '</td>' +
                                 '<td>' + dueCell + '</td>' +
-                                '<td>' + StaffComms.directiveStatusBadge(d.status) + '</td>' +
+                                '<td>' + StaffComms.directiveStatusBadge(d.status) + (APPROVAL[d.approvalStatus] ? ' <span class="badge bg-' + APPROVAL[d.approvalStatus][1] + '-lt">' + APPROVAL[d.approvalStatus][0] + '</span>' : '') + '</td>' +
                                 '<td>' + evidenceCell + '</td>' +
                                 '<td>' + esc(StaffComms.createdByName(d)) + '</td>' +
                                 '<td class="text-secondary small">' + timeAgo(d.createdAt) + '</td>' +
                                 '<td class="text-nowrap">' +
+                                (d.approvalStatus === "PENDING" && RBAC.can("tasks:approve_completion") ? '<button type="button" class="btn btn-primary btn-sm directive-review" data-id="' + d.id + '">Review</button> ' : '') +
                                 (RBAC.can(StaffComms.PERMISSIONS.TASKS_UPDATE) ? '<button type="button" class="btn btn-ghost-secondary btn-sm directive-edit" data-id="' + d.id + '">Edit</button> ' : '') +
                                 (RBAC.can(StaffComms.PERMISSIONS.TASKS_DELETE) ? '<button type="button" class="btn btn-ghost-danger btn-sm directive-delete" data-id="' + d.id + '">Delete</button>' : '') +
                                 '</td></tr>';
@@ -648,6 +665,10 @@
             document.getElementById("edit-directive-title").value = d.title;
             document.getElementById("edit-directive-body").value = d.body;
             document.getElementById("edit-directive-due").value = d.dueDate ? d.dueDate.slice(0, 10) : "";
+            document.getElementById("edit-directive-deliverable").value = d.expectedDeliverable || "";
+            document.getElementById("edit-directive-success").value = d.successMeasure || "";
+            document.getElementById("edit-directive-priority").value = d.priority || "NORMAL";
+            document.getElementById("edit-directive-counts").checked = !!d.countsToScore;
             if (!_editDocs) {
                 _editDocs = DocFiles.picker(document.getElementById("edit-directive-documents"), {
                     uploadPath: "/admin/documents/uploads",
@@ -674,7 +695,13 @@
             var btn = document.getElementById("btn-save-edit-directive");
             btn.disabled = true;
             try {
-                var update = { title: title, body: body, dueDate: due || null };
+                var update = {
+                    title: title, body: body, dueDate: due || null,
+                    expectedDeliverable: document.getElementById("edit-directive-deliverable").value.trim(),
+                    successMeasure: document.getElementById("edit-directive-success").value.trim(),
+                    priority: document.getElementById("edit-directive-priority").value,
+                    countsToScore: document.getElementById("edit-directive-counts").checked,
+                };
                 if (_editDocs.newIds().length) update.documentIds = _editDocs.newIds();
                 if (_editDocs.removedIds().length) update.removeDocumentIds = _editDocs.removedIds();
                 await StaffComms.updateDirective(_editingDirectiveId, update);
@@ -720,6 +747,29 @@
             }
         }
 
+        /** The supervisor's decision, in the same window as the evidence. */
+        async function reviewDirective(id) {
+            var d = _directivesCache.find(function (x) { return x.id === id; });
+            await viewDirectiveEvidence(id);
+            var body = document.getElementById("evidence-modal-body");
+            body.insertAdjacentHTML("afterbegin", '<div class="mb-3 text-start"><div class="fw-semibold">' + esc(d.title) + '</div>' +
+                (d.expectedDeliverable ? '<div class="small">Expected: ' + esc(d.expectedDeliverable) + '</div>' : '') + (d.successMeasure ? '<div class="small">Success is measured by: ' + esc(d.successMeasure) + '</div>' : '') +
+                '<div class="small text-secondary">Completed ' + StaffComms.formatDate(d.completedAt) + (d.dueDate ? ', due ' + StaffComms.formatDate(d.dueDate) : '') + '</div></div>');
+            body.insertAdjacentHTML("beforeend", '<div class="mt-3 text-start"><label class="form-label" for="review-note">Note</label><textarea class="form-control" id="review-note" rows="2" maxlength="1000" placeholder="Needed when sending back"></textarea>' +
+                '<div class="text-danger small mt-2" id="review-error"></div><div class="btn-list mt-2"><button class="btn btn-primary" data-decide="APPROVE">Approve</button><button class="btn" data-decide="RETURN">Send back</button></div></div>');
+            body.querySelectorAll("[data-decide]").forEach(function (b) {
+                b.addEventListener("click", async function () {
+                    b.disabled = true;
+                    try {
+                        await StaffComms.decideDirective(id, b.dataset.decide, document.getElementById("review-note").value.trim());
+                        bootstrap.Modal.getInstance(document.getElementById("modal-view-evidence")).hide();
+                        flashPageAlert("success", b.dataset.decide === "APPROVE" ? "Task approved." : "Task sent back.");
+                        loadDirectives();
+                    } catch (e) { document.getElementById("review-error").textContent = e.message; b.disabled = false; }
+                });
+            });
+        }
+
         function openDirectiveModal() {
             if (!RBAC.can(StaffComms.PERMISSIONS.TASKS_CREATE)) return;
             document.getElementById("modal-directive-error").classList.add("d-none");
@@ -762,6 +812,11 @@
 
                 var task = { title: title, body: body };
                 if (due) task.dueDate = due;
+                task.priority = row.querySelector(".task-priority").value;
+                task.countsToScore = row.querySelector(".task-counts").checked;
+                if (row.querySelector(".task-deliverable").value.trim()) task.expectedDeliverable = row.querySelector(".task-deliverable").value.trim();
+                if (row.querySelector(".task-success").value.trim()) task.successMeasure = row.querySelector(".task-success").value.trim();
+                if (task.countsToScore && !due) { errEl.textContent = label + ": a task that counts towards the score needs a due date."; errEl.classList.remove("d-none"); return null; }
                 if (row._docs.newIds().length) task.documentIds = row._docs.newIds();
                 task._docs = row._docs.docs();
 
@@ -803,6 +858,9 @@
                     '<div class="text-secondary small mb-1">' + t.body + '</div>' /* rich-text HTML from the editor */ +
                     '<div class="small"><strong>To:</strong> ' + esc(t._recipientLabel) + '</div>' +
                     (t.dueDate ? '<div class="small"><strong>Due:</strong> ' + esc(t.dueDate) + '</div>' : '') +
+                    (t.expectedDeliverable ? '<div class="small"><strong>Expected deliverable:</strong> ' + esc(t.expectedDeliverable) + '</div>' : '') +
+                    (t.successMeasure ? '<div class="small"><strong>Success is measured by:</strong> ' + esc(t.successMeasure) + '</div>' : '') +
+                    '<div class="small"><strong>Priority:</strong> ' + PRIORITY[t.priority][0] + (t.countsToScore ? ' · counts towards the performance score' : '') + '</div>' +
                     (t._docs.length ? '<div class="small mt-1"><strong>Files:</strong></div><div class="task-preview-docs" data-i="' + i + '">' + DocFiles.listHtml(t._docs) + '</div>' : '') +
                     '</div>';
             }).join("");
@@ -883,6 +941,8 @@
                 var editBtn = e.target.closest(".directive-edit");
                 var deleteBtn = e.target.closest(".directive-delete");
                 var evidenceBtn = e.target.closest(".directive-view-evidence");
+                var reviewBtn = e.target.closest(".directive-review");
+                if (reviewBtn) reviewDirective(reviewBtn.dataset.id);
                 if (editBtn) openEditDirectiveModal(editBtn.dataset.id);
                 if (deleteBtn) deleteDirectiveRow(deleteBtn.dataset.id);
                 if (evidenceBtn) viewDirectiveEvidence(evidenceBtn.dataset.id);
