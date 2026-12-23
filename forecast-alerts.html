@@ -237,6 +237,7 @@
     <script src="./assets/js/api-utils/branches.js"></script>
     <script src="./assets/js/api-utils/business-intelligence.js"></script>
     <script src="./assets/js/api-utils/rbac.js"></script>
+    <script src="./assets/js/bi-card-details.js"></script>
     <script src="./assets/js/simple-pager.js"></script>
     <script>
         var bootstrap = window.tabler.bootstrap;
@@ -445,6 +446,38 @@
             }
         }
 
+        // ── What opens when a card is clicked (assets/js/bi-card-details.js) ──
+        var forecast = null;
+        function forecastCard(title, key, asCount) {
+            return function () {
+                if (!forecast) return null;
+                var d = forecast, m = d[key], left = d.daysInMonth - d.daysElapsed;
+                var fmt = asCount ? function (v) { return BiDetail.count(Math.round(v)); } : BusinessIntelligence.formatMoney;
+                var rows = [['So far this month', fmt(m.monthToDate)], ['Days counted', d.daysElapsed + ' of ' + d.daysInMonth], ['Average per day', asCount ? (m.monthToDate / d.daysElapsed).toFixed(1) : fmt(m.monthToDate / d.daysElapsed)], ['Projected for the full month', fmt(m.projected)]];
+                if (m.target !== null && m.target !== undefined) {
+                    var gap = m.target - m.monthToDate;
+                    rows.push(['Target', fmt(m.target)], ['Projected against target', m.achievementPercent + '%']);
+                    if (key === 'expenses') rows.push([gap >= 0 ? 'Left in the budget' : 'Over budget by', fmt(Math.abs(gap))]);
+                    else if (gap <= 0) rows.push(['Target passed by', fmt(-gap)]);
+                    else rows.push(['Still needed', fmt(gap)], ['Needed per day', left > 0 ? (asCount ? (gap / left).toFixed(1) : fmt(gap / left)) + ' for ' + left + ' day(s)' : 'Last day of the month']);
+                }
+                return { title: title, note: 'The projection takes the average per day so far and carries it to the end of the month.', summary: rows };
+            };
+        }
+        BiDetail.attach({
+            'fa-fc-revenue': forecastCard('Projected Revenue', 'revenue'), 'fa-fc-gp': forecastCard('Projected Gross Profit', 'grossProfit'),
+            'fa-fc-expenses': forecastCard('Projected Expenses', 'expenses'), 'fa-fc-customers': forecastCard('Projected Customers', 'customers', true),
+            'fa-fc-np': function () {
+                if (!forecast) return null;
+                var d = forecast, row = function (label, m) { return { label: label, m: m }; };
+                return {
+                    title: 'Projected Net Profit', note: 'Gross profit minus expenses.',
+                    rows: [row('Gross profit', d.grossProfit), row('− Expenses', d.expenses), row('= Net profit', d.netProfit)],
+                    columns: [{ label: '', html: function (r) { return BiDetail.esc(r.label); } }, { label: 'So far', end: true, html: function (r) { return BusinessIntelligence.formatMoney(r.m.monthToDate); } }, { label: 'Projected', end: true, html: function (r) { return BusinessIntelligence.formatMoney(r.m.projected); } }],
+                };
+            },
+        });
+
         function renderMetricCard(valueId, targetId, forecast, label) {
             document.getElementById(valueId).textContent = BusinessIntelligence.formatMoney(forecast.projected);
             var targetEl = document.getElementById(targetId);
@@ -458,6 +491,7 @@
         }
 
         function renderForecast(d) {
+            forecast = d;
             document.getElementById('fa-forecast-month').textContent = '(' + d.month + ', day ' + d.daysElapsed + ' of ' + d.daysInMonth + ')';
             _faForecastChart = destroyChart(_faForecastChart);
             _faForecastChart = renderForecastChart(d);

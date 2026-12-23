@@ -51,6 +51,13 @@ const BusinessIntelligence = (() => {
         return apiFetch('/admin/business-intelligence/income-by-source?' + q.toString());
     }
 
+    /** The list behind a card: income, customers, expenses, inventory or bank-transfers. */
+    async function getDetails(kind, params = {}) {
+        const q = new URLSearchParams();
+        Object.keys(params).forEach((k) => { if (params[k]) q.set(k, params[k]); });
+        return apiFetch('/admin/business-intelligence/details/' + kind + '?' + q.toString());
+    }
+
     async function getCustomerInsights(params = {}) {
         const q = new URLSearchParams();
         Object.keys(params).forEach((k) => {
@@ -161,6 +168,7 @@ const BusinessIntelligence = (() => {
 
     return {
         getIncomeBySource,
+        getDetails,
         getBusinessSnapshot,
         listTargets,
         setTarget,

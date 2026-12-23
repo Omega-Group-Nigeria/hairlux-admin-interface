@@ -67,6 +67,7 @@
     }
 
     function render(d) {
+        current = d;
         $('is-income').textContent = money(d.totals.income);
         $('is-growth').innerHTML = d.totals.growthPercent === null
             ? 'Nothing to compare with' : growthHtml(d.totals) + ' vs ' + esc(fmtDate(d.previousPeriod.dateFrom)) + ' to ' + esc(fmtDate(d.previousPeriod.dateTo));
@@ -111,7 +112,7 @@
         });
 
         $('is-tbody').innerHTML = d.sources.map(function (r) {
-            return '<tr><td><div class="fw-medium">' + esc(r.label) + (r.commissionOnly ? ' <span class="badge bg-azure-lt ms-1">Commission</span>' : '') + '</div>' +
+            return '<tr data-source="' + esc(r.key) + '" role="button" tabindex="0" style="cursor:pointer" title="Click to see these sales"><td><div class="fw-medium">' + esc(r.label) + (r.commissionOnly ? ' <span class="badge bg-azure-lt ms-1">Commission</span>' : '') + '</div>' +
                 r.notes.map(function (n) { return '<div class="small text-secondary">' + esc(n) + '</div>'; }).join('') + '</td>' +
                 '<td class="text-end">' + r.count.toLocaleString('en-NG') + '</td>' +
                 '<td class="text-end">' + money(r.sales) + '</td>' +
@@ -127,14 +128,72 @@
             '<td class="text-end">' + growthHtml(d.totals) + '</td></tr>';
     }
 
+    // ── What opens when a card or a source is clicked (assets/js/bi-card-details.js) ──
+    var current = null, loaded = null;
+    function salesView(source, refunds) {
+        var ctx = loaded, title = source ? source.label : 'All sales';
+        return {
+            title: refunds ? 'Refunds: ' + title : title,
+            note: source && source.commissionOnly ? 'Income is Hairlux\'s commission only. Newest first.' : 'Newest first.',
+            empty: refunds ? 'No refunds in this period.' : 'No sales in this period.',
+            load: async function (p) {
+                var r = await BusinessIntelligence.getDetails('income', Object.assign({ page: p.page, limit: p.limit, source: source ? source.key : undefined, show: refunds ? 'REFUNDS' : undefined }, ctx));
+                r.facts = BiDetail.count(r.total) + (r.total === 1 ? ' record · ' : ' records · ') + 'Sales ' + money(r.totals.sales) + ' · Refunds ' + money(r.totals.refunds) + ' · Income ' + money(r.totals.income);
+                return r;
+            },
+            columns: [
+                { label: 'Date', html: function (r) { return esc(BiDetail.date(r.date)); } },
+                { label: 'Sale', html: function (r) { return BiDetail.two(r.reference, [source ? '' : r.sourceLabel, r.detail].filter(Boolean).join(' · ')) + (r.cancelled ? '<span class="badge bg-red-lt">Cancelled</span>' : ''); } },
+                { label: 'Customer', html: function (r) { return esc(r.name || 'Not recorded'); } },
+                { label: 'Sales', end: true, html: function (r) { return money(r.sales); } },
+                { label: 'Refund', end: true, html: function (r) { return r.refunds ? money(r.refunds) : '-'; } },
+                { label: 'Income', end: true, html: function (r) { return money(r.income); } },
+            ],
+        };
+    }
+    function sourcesCard(title, key, note) {
+        return function () {
+            if (!current) return null;
+            var asCount = key === 'count', refunds = key === 'refunds', total = current.totals[key];
+            var show = function (v) { return asCount ? BiDetail.count(v) : money(v); };
+            var all = { label: 'All sources', all: true };
+            all[key] = total;
+            return {
+                title: title, note: note, hint: 'Click a line to see each sale.', empty: refunds ? 'No refunds in this period.' : 'No sales in this period.',
+                rows: total || current.totals.count ? [all].concat(current.sources.filter(function (r) { return r[key] !== 0; }).sort(function (a, b) { return b[key] - a[key]; })) : [],
+                onRow: function (r) { return salesView(r.all ? null : r, refunds); },
+                columns: [
+                    { label: 'Source', html: function (r) { return r.all ? '<strong>' + esc(r.label) + '</strong>' : esc(r.label); } },
+                    { label: 'Share', end: true, html: function (r) { return BiDetail.percent(r[key], total); } },
+                    { label: title, end: true, html: function (r) { return show(r[key]); } },
+                ],
+            };
+        };
+    }
+    BiDetail.attach({
+        'is-income': sourcesCard('Income to Hairlux', 'income', 'What Hairlux keeps after refunds, or its commission.'),
+        'is-sales': sourcesCard('Total sales', 'sales', 'What customers were charged.'),
+        'is-refunds': sourcesCard('Refunds', 'refunds', 'Money given back to customers.'),
+        'is-count': sourcesCard('Number of sales', 'count', 'Cancelled sales are not counted.'),
+    });
+    function openSource(e) {
+        var tr = e.target.closest('tr[data-source]');
+        if (!tr || !current || (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        BiDetail.open(salesView(current.sources.filter(function (r) { return r.key === tr.dataset.source; })[0], false));
+    }
+    $('is-tbody').addEventListener('click', openSource);
+    $('is-tbody').addEventListener('keydown', openSource);
+
     async function load() {
         var from = $('is-date-from').value, to = $('is-date-to').value;
         if (!from || !to) return; // still typing a date
         var mine = ++seq;
         $('is-error').classList.add('d-none');
         try {
-            var data = await BusinessIntelligence.getIncomeBySource({ branchId: RBAC.scopeBranchId($('is-branch').value) || undefined, dateFrom: from, dateTo: to });
-            if (mine === seq) render(data);
+            var ctx = { branchId: RBAC.scopeBranchId($('is-branch').value) || undefined, dateFrom: from, dateTo: to };
+            var data = await BusinessIntelligence.getIncomeBySource(ctx);
+            if (mine === seq) { loaded = ctx; render(data); }
         } catch (err) {
             if (mine !== seq) return;
             $('is-error').textContent = err.message || 'Failed to load Income by Source.';
