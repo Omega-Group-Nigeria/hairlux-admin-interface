@@ -140,7 +140,6 @@ var NavConfig = window.NavConfig || (() => {
                 { label: "Discounts", href: "discounts.html", permission: read("discounts:read") },
                 { label: "Sale Events (Black Friday)", href: "sale-events.html", permission: read("sales:read") },
                 { label: "Spin & Win", href: "spin-win.html", permission: read("roulette:read") },
-                { label: "Prize Wheel", href: "roulette.html", permission: read("roulette:read") },
                 { label: "Referrals", href: "referrals.html", permission: read("referrals:read") },
                 { label: "Referral Campaigns", href: "referral-campaigns.html", permission: read("referrals:read") },
             ],
