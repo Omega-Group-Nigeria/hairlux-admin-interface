@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Performance &amp; KPIs</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="row g-2 align-items-center">
+                        <div class="col">
+                            <div class="page-pretitle">Staff</div>
+                            <h2 class="page-title">Performance &amp; KPIs</h2>
+                        </div>
+                        <div class="col-auto ms-auto d-flex flex-wrap gap-2"><input type="month" class="form-control" id="f-month" style="width:auto" aria-label="Month">
+                            <select class="form-select" id="f-branch" style="width:auto" aria-label="Branch"><option value="">All branches</option></select></div>
+                    </div>
+                </div>
+            </div>
+            <div class="page-body">
+                <div class="container-xl">
+                    <div id="page-alert"></div>
+                    <ul class="nav nav-tabs mb-3 flex-nowrap overflow-auto text-nowrap" style="overflow-y:hidden!important" id="tabs">
+                        <li class="nav-item"><a class="nav-link active" href="#" data-tab="overview">Overview</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" data-tab="cards">Scorecards</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" data-tab="policy">Payout policy</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" data-tab="settings">Scoring settings</a></li>
+                    </ul>
+                    <div data-panel="overview"><div class="text-center text-secondary py-5">Loading...</div></div>
+                    <div data-panel="cards" hidden>
+                        <div class="card">
+                            <div class="card-header d-flex flex-wrap gap-2">
+                                <input class="form-control" id="c-search" placeholder="Search name or role" style="max-width:260px" aria-label="Search">
+                                <select class="form-select" id="c-state" style="max-width:200px" aria-label="Status">
+                                    <option value="">Every status</option><option value="NO_KPIS">No KPIs yet</option><option value="IN_PROGRESS">In progress</option><option value="READY">Ready to approve</option><option value="APPROVED">Approved</option>
+                                </select>
+                                <div class="ms-auto d-flex gap-2" id="kpi-actions" hidden>
+                                    <button class="btn" id="btn-copy">Copy last month's KPIs</button>
+                                    <button class="btn btn-primary" id="btn-add">Add KPI</button>
+                                </div>
+                            </div>
+                            <div class="table-responsive"><table class="table table-vcenter card-table">
+                                <thead><tr><th>Employee</th><th>Branch</th><th>KPIs</th><th>KPI score</th><th>Task score</th><th style="min-width:150px">Monthly score</th><th>Status</th><th></th></tr></thead>
+                                <tbody id="cards-body"></tbody>
+                            </table></div>
+                        </div>
+                    </div>
+                    <div data-panel="policy" hidden></div>
+                    <div data-panel="settings" hidden></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="modal-card" tabindex="-1"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="card-title">Scorecard</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div id="card-alert"></div><div id="card-body"></div></div>
+        <div class="modal-footer" id="card-foot"></div>
+    </div></div></div>
+
+    <div class="modal modal-blur fade" id="modal-kpi" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="kpi-title">Add KPI</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div id="kpi-alert"></div>
+            <div class="row g-3">
+                <div class="col-12" id="k-staff-wrap"><label class="form-label required" for="k-staff">Employees</label><select class="form-select" id="k-staff" multiple></select><div class="form-hint">Each person gets their own copy of this KPI.</div></div>
+                <div class="col-12" id="k-metric-wrap"><label class="form-label" for="k-metric">How the result comes in</label><select class="form-select" id="k-metric"></select><div class="form-hint" id="k-metric-hint"></div></div>
+                <div class="col-12"><label class="form-label required" for="k-title">KPI</label><input class="form-control" id="k-title" maxlength="200" placeholder="e.g. Complete staff training for all new hires"></div>
+                <div class="col-12"><label class="form-label" for="k-desc">How it is measured</label><textarea class="form-control" id="k-desc" rows="2" maxlength="1000"></textarea></div>
+                <div class="col-6 col-md-3"><label class="form-label required" for="k-target">Target</label><input type="number" class="form-control" id="k-target" min="0" step="0.01"></div>
+                <div class="col-6 col-md-3"><label class="form-label" for="k-unit">Unit</label><select class="form-select" id="k-unit"><option value="NUMBER">Number</option><option value="NAIRA">Naira</option><option value="PERCENT">Percent</option></select></div>
+                <div class="col-6 col-md-3"><label class="form-label required" for="k-weight">Weight (%)</label><input type="number" class="form-control" id="k-weight" min="1" max="100" step="0.01"></div>
+                <div class="col-6 col-md-3"><label class="form-label" for="k-deadline">Deadline</label><input type="date" class="form-control" id="k-deadline"></div>
+                <div class="col-md-6"><label class="form-label" for="k-direction">Better when</label><select class="form-select" id="k-direction"><option value="HIGHER_IS_BETTER">Higher</option><option value="LOWER_IS_BETTER">Lower</option></select></div>
+                <div class="col-md-6"><label class="form-label" for="k-supervisor">Responsible supervisor</label><select class="form-select" id="k-supervisor"></select></div>
+            </div>
+        </div>
+        <div class="modal-footer"><button class="btn btn-link link-secondary me-auto" data-bs-dismiss="modal">Cancel</button><button class="btn btn-primary" id="btn-kpi-save">Save KPI</button></div>
+    </div></div></div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="assets/js/api-utils/staff.js"></script>
+    <script src="assets/js/api-utils/performance.js"></script>
+    <script src="assets/js/doc-files.js"></script>
+    <script src="assets/js/multi-select-dropdown.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="assets/js/staff-performance-page.js"></script>
+    <script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>

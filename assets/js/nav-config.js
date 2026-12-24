@@ -133,6 +133,7 @@ var NavConfig = window.NavConfig || (() => {
             children: [
                 { label: "Users", href: "users.html", permission: read("users:read") },
                 { label: "Customer Contacts", href: "customer-contacts.html", permission: read("customer_contacts:read") },
+                { label: "Feedback & Complaints", href: "service-complaints.html", permission: read("service_complaints:read") },
                 { label: "Lifecycle Campaigns", href: "lifecycle-campaigns.html", permission: read("lifecycle_campaigns:read") },
                 { label: "Push Notifications", href: "push-notifications.html", permission: read("push_campaigns:read") },
                 { label: "Email & SMS Broadcasts", href: "broadcasts.html", permission: read("broadcasts:read") },
@@ -298,6 +299,7 @@ var NavConfig = window.NavConfig || (() => {
                 { label: "Health Declarations", href: "staff-health.html", permission: read("staff_health:read") },
                 { label: "Announcements", href: "staff-announcements.html", permission: read("announcements:read") },
                 { label: "Tasks & Directives", href: "staff-directives.html", permission: read("tasks:read") },
+                { label: "Performance & KPIs", href: "staff-performance.html", permission: read("performance:read") },
                 { label: "Attendance", href: "staff-attendance.html", permission: read("attendance:read") },
                 { label: "Leave Requests", href: "leave-requests.html", permission: read("leave:read") },
                 { label: "Training Library (LMS)", href: "lms.html", permission: read("lms:read") },
@@ -449,6 +451,8 @@ var NavConfig = window.NavConfig || (() => {
             "payroll.html",
             "careers.html",
             "applications.html",
+            "staff-performance.html",
+            "service-complaints.html",
         ];
     }
 

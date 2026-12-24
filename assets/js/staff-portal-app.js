@@ -71,6 +71,8 @@ async function initStaffPortal() {
     loadPayrollSection(),
     loadCommission(),
     loadMyCompanyProperty(),
+    MyPerformance.load(),
+    MyPerformance.loadComplaints(),
   ]);
 
   sbWireSearchAndPagination();
@@ -1794,6 +1796,22 @@ function directiveIsOverdue(d) {
   return !!(d.dueDate && d.status !== 'COMPLETED' && new Date(d.dueDate) < new Date());
 }
 
+/** What the task must deliver, and what the supervisor decided. */
+function directiveExtras(d) {
+  var lines = [];
+  if (d.expectedDeliverable) lines.push('<strong>Expected deliverable:</strong> ' + escapeHtml(d.expectedDeliverable));
+  if (d.successMeasure) lines.push('<strong>Success is measured by:</strong> ' + escapeHtml(d.successMeasure));
+  if (d.countsToScore) lines.push('Counts towards your monthly score once your supervisor approves it.');
+  if (d.approvalStatus === 'PENDING') lines.push('Waiting for your supervisor to approve.');
+  if (d.approvalStatus === 'APPROVED') lines.push('Approved by your supervisor.' + (d.approvalNote ? ' ' + escapeHtml(d.approvalNote) : ''));
+  if (d.approvalStatus === 'RETURNED') lines.push('<span style="color:var(--red)">Sent back: ' + escapeHtml(d.approvalNote || 'please complete it again') + '</span>');
+  return lines.length ? '<div style="font-size:12.5px;margin:4px 0;white-space:pre-wrap">' + lines.join('<br>') + '</div>' : '';
+}
+
+function directivePriority(d) {
+  return d.priority === 'URGENT' ? ' <span class="badge b-red">Urgent</span>' : d.priority === 'HIGH' ? ' <span class="badge b-amber">High priority</span>' : '';
+}
+
 function directiveRow(d) {
   const fromName = d.createdBy ? [d.createdBy.firstName, d.createdBy.lastName].filter(Boolean).join(' ') : 'Management';
   const dueLine = d.dueDate
@@ -1805,6 +1823,7 @@ function directiveRow(d) {
       '<div class="task done"><div class="task-chk checked">\u2713</div><div style="flex:1;min-width:0">' +
       '<div class="task-title" style="text-decoration:line-through;opacity:.5">' + escapeHtml(d.title) + '</div>' +
       '<div class="task-due">Completed ' + StaffSelf.formatDate(d.respondedAt) + '</div>' +
+      directiveExtras(d) +
       docFilesHtml(d.documents, 'task:' + d.id, 'Task files') +
       docFilesHtml(d.evidence, 'ev:' + d.id, 'Your evidence') +
       '</div></div>'
@@ -1816,8 +1835,9 @@ function directiveRow(d) {
     : '<button class="btn btn-gold btn-sm" onclick="openMarkCompleteModal(\'' + d.id + '\')">Mark Done</button>';
   return (
     '<div class="task' + (isUrgent ? ' urgent' : '') + '"><div class="task-chk">' + (d.status === 'PENDING' ? '!' : '\u2192') + '</div>' +
-    '<div style="flex:1;min-width:0"><div class="task-title">' + escapeHtml(d.title) + '</div>' +
+    '<div style="flex:1;min-width:0"><div class="task-title">' + escapeHtml(d.title) + directivePriority(d) + '</div>' +
     '<div class="ann-body" style="font-size:12.5px;margin:2px 0">' + richTextHtml(d.body) + '</div>' +
+    directiveExtras(d) +
     docFilesHtml(d.documents, 'task:' + d.id, 'Task files') +
     docFilesHtml(d.evidence, 'ev:' + d.id, 'Your evidence') +
     '<div class="task-due">From ' + escapeHtml(fromName) + dueLine + '</div></div>' +
@@ -3762,6 +3782,7 @@ async function prLoadWallet() {
       statusEl.textContent = 'Payday is OFF: withdrawals locked';
       hintEl.textContent = 'Withdrawals open once management switches Payday on.';
     }
+    if (wallet.awaitingApproval > 0) hintEl.textContent += (hintEl.textContent ? ' ' : '') + sbFormatMoney(wallet.awaitingApproval) + ' is waiting for payroll approval.';
   } catch (err) {
     document.getElementById('pr-wallet-balance').textContent = '-';
   }
@@ -4044,6 +4065,8 @@ async function prOpenPayslipDetail(id) {
     }
 
     html += '<div class="pr-detail-section"><h4>Earnings</h4>';
+    if (Number(p.performanceAdjustment)) html += prDetailRow('Performance salary adjustment', sbFormatMoney(p.performanceAdjustment));
+    if (Number(p.performanceBonus) > 0) html += prDetailRow('Performance bonus' + (p.performanceScore == null ? '' : ' (score ' + Number(p.performanceScore) + '%)'), sbFormatMoney(p.performanceBonus));
     if (Number(p.allowances) > 0) html += prDetailRow('Allowances', sbFormatMoney(p.allowances));
     if (Number(p.bonusTotal) > 0) html += prDetailRow('Bonus', sbFormatMoney(p.bonusTotal));
     if (Number(p.extraWorkDayEarnings) > 0) html += prDetailRow('Extra work day earnings', sbFormatMoney(p.extraWorkDayEarnings));
