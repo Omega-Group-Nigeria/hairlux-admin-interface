@@ -374,7 +374,17 @@
                                         <option value="HOME_SERVICE">Mobile</option>
                                     </select>
                                 </div>
-                                <div class="col-6 col-md-2 col-lg-1">
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label text-secondary small mb-1" for="filter-sort">Sort by</label>
+                                    <select id="filter-sort" class="form-select form-select-sm">
+                                        <option value="">Newest first</option>
+                                        <option value="visits:desc">Most visits</option>
+                                        <option value="visits:asc">Fewest visits</option>
+                                        <option value="spend:desc">Highest spend</option>
+                                        <option value="spend:asc">Lowest spend</option>
+                                    </select>
+                                </div>
+                                <div class="col-6 col-md-2">
                                     <label class="form-label text-secondary small mb-1">Per page</label>
                                     <select id="filter-limit" class="form-select form-select-sm">
                                         <option value="10">10</option>
@@ -485,8 +495,8 @@
                                             <th>Phone</th>
                                             <th>Lifecycle</th>
                                             <th>Value</th>
-                                            <th class="text-center">Visits</th>
-                                            <th class="text-end">Total Spend</th>
+                                            <th class="text-center" data-sort="visits">Visits</th>
+                                            <th class="text-end" data-sort="spend">Total Spend</th>
                                             <th>Status</th>
                                             <th>Joined</th>
                                             <th class="w-1">Actions</th>
@@ -536,6 +546,7 @@
     <script src="assets/js/api-utils/staff.js"></script>
     <script src="assets/js/api-utils/services.js"></script>
     <script src="assets/js/api-utils/users.js"></script>
+    <script src="assets/js/customer-sort.js"></script>
     <script src="./assets/js/tabler.min.js"></script>
 
     <!-- USER DETAIL OFFCANVAS (right side) -->
@@ -648,6 +659,9 @@
                     if (adminLink) adminLink.style.display = 'none';
                 }
             });
+            // ── Sort (the cards don't change, so only the table reloads) ──────────
+            CustomerSort.init(function () { state.page = 1; loadUsers(); });
+
             // ── Load stats & users ────────────────────────────────────────────────
             loadStats();
             loadUsers();
@@ -703,6 +717,7 @@
             document.getElementById("btn-clear").addEventListener("click", function () {
                 document.getElementById("filter-search").value = "";
                 document.getElementById("filter-limit").value = "20";
+                CustomerSort.reset();
                 document.querySelectorAll("#status-tabs .nav-link").forEach(function (t) { t.classList.remove("active"); });
                 document.querySelector("#status-tabs .nav-link[data-status='']").classList.add("active");
                 ["filter-lifecycle", "filter-value", "filter-source", "filter-service-mode",
@@ -884,7 +899,7 @@
             tbody.innerHTML = '<tr><td colspan="10" class="text-center py-5"><div class="spinner-border text-primary" role="status"></div></td></tr>';
             document.getElementById("results-label").textContent = "Loading…";
             try {
-                var params = getFilterParams();
+                var params = Object.assign(getFilterParams(), CustomerSort.params());
                 params.page = state.page;
                 params.limit = state.limit;
                 var result = await Users.findAllCustomerUsers(params);

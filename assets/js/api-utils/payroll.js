@@ -62,6 +62,10 @@ const Payroll = (function () {
         return apiFetch(`/admin/payroll/periods/${id}`);
     }
 
+    async function getPerformancePreview(id) {
+        return apiFetch(`/admin/payroll/periods/${id}/performance`);
+    }
+
     async function generatePayroll(id) {
         return apiFetch(`/admin/payroll/periods/${id}/generate`, { method: 'POST' });
     }
@@ -221,7 +225,7 @@ const Payroll = (function () {
         getDashboard, listBanks,
         setCompensation, getCompensationHistory,
         listPendingBankChanges, getBankAccount, approveBankChange, rejectBankChange,
-        createPeriod, listPeriods, getPeriod, generatePayroll, approvePeriod, requestCorrection, correctPayslip, recalculateStaffPayslip,
+        createPeriod, listPeriods, getPeriod, getPerformancePreview, generatePayroll, approvePeriod, requestCorrection, correctPayslip, recalculateStaffPayslip,
         previewCorrectPayslip, previewRecalculateStaffPayslip,
         createAdjustment, listAdjustments, removeAdjustment, correctAdjustment, getAdjustmentHistory,
         getSettings, setReleaseActive, setPensionRate, setTaxRate,

@@ -24,6 +24,7 @@
     var _meta = null;
     var _pending = null;      // payload waiting for the confirm button
     var _confirmAction = null;
+    var _editId = null;       // the scheduled one being edited, or null for a new one
     var _refreshTimer = null;
     var _sizeTimer = null;
 
@@ -62,7 +63,7 @@
         $('product-chosen').hidden = !p;
         $('product-chosen').innerHTML = p
             ? (p.imageUrl ? '<img src="' + esc(p.imageUrl) + '" alt="" class="rounded" style="width:40px;height:40px;object-fit:cover">' : '') +
-              '<div class="flex-fill" style="min-width:0"><div class="fw-semibold text-truncate">' + esc(p.name) + '</div><div class="small text-secondary">' + esc(ngn(p.price)) + (p.category ? ' · ' + esc(p.category) : '') + '</div></div>' +
+              '<div class="flex-fill" style="min-width:0"><div class="fw-semibold text-truncate">' + esc(p.name) + '</div><div class="small text-secondary">' + [p.price == null ? '' : ngn(p.price), p.category].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
               '<button type="button" class="btn btn-sm btn-ghost-secondary" id="btn-product-change">Change</button>'
             : '';
     }
@@ -153,7 +154,7 @@
         var later = when() === 'later';
         $('f-at').classList.toggle('d-none', !later);
         $('at-hint').classList.toggle('d-none', !later);
-        $('btn-send').textContent = later ? 'Schedule' : 'Send now';
+        $('btn-send').textContent = _editId ? (later ? 'Save changes' : 'Save and send now') : later ? 'Schedule' : 'Send now';
         if (later && !$('f-at').value) {
             var d = new Date(Date.now() + 60 * 60 * 1000);
             d.setMinutes(0, 0, 0);
@@ -272,7 +273,8 @@
             (_pending.scheduledFor ? '' : ' This cannot be undone.') + '</p>' +
             (_pending.productId ? '<p class="mb-0 mt-1 small">Tapping it opens the product <strong>' + esc(_pending._productName) + '</strong>.</p>' : '') +
             (_pending.categoryId ? '<p class="mb-0 mt-1 small">Tapping it opens the category <strong>' + esc(_pending._categoryName) + '</strong>.</p>' : '');
-        $('btn-confirm').textContent = _pending.scheduledFor ? 'Schedule' : 'Send';
+        if (_editId) $('confirm-title').textContent = _pending.scheduledFor ? 'Save these changes?' : 'Save the changes and send it now?';
+        $('btn-confirm').textContent = _pending.scheduledFor ? (_editId ? 'Save' : 'Schedule') : 'Send';
         _confirmAction = sendPending;
         bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
     }
@@ -281,12 +283,80 @@
         var payload = Object.assign({}, _pending);
         delete payload._productName;
         delete payload._categoryName;
-        var r = await PushCampaigns.create(payload);
+        var editing = _editId;
+        var r = editing ? await PushCampaigns.update(editing, payload).catch(function (e) { load(); throw e; }) : await PushCampaigns.create(payload);
+        if (editing) stopEdit(); else clearForm();
+        showAlert(r.status === 'SCHEDULED' ? (editing ? 'Changes saved. It goes out ' : 'Scheduled for ') + fmt(r.scheduledFor) + '.' : 'Sending now. The results appear below in a moment.', 'success');
+    }
+
+    function clearForm() {
         ['f-title', 'f-body'].forEach(function (id) { $(id).value = ''; });
         resetOpen();
         setImage(null);
         updatePreview();
-        showAlert(r.status === 'SCHEDULED' ? 'Scheduled for ' + fmt(r.scheduledFor) + '.' : 'Sending now. The results appear below in a moment.', 'success');
+    }
+
+    function hasDraft() { return !!(_editId || $('f-title').value.trim() || $('f-body').value.trim() || _imageUrl); }
+
+    async function fillForm(c) {
+        $('f-audience').value = c.audience;
+        $('f-platform').value = c.platform;
+        $('f-title').value = c.title;
+        $('f-body').value = c.body;
+        if (c.product) chooseProduct(c.product);
+        if (c.category && !_categoriesLoaded) await loadCategories();
+        if (c.category) $('f-category').value = c.category.id;
+        if (c.link) $('f-link').value = c.link;
+        $('f-open').value = c.product ? 'product' : c.category ? 'category' : c.link ? 'link' : '';
+        updateOpen();
+        setImage(c.imageUrl);
+        updatePreview();
+    }
+
+    // ── Edit a scheduled one: the same form, filled in ─────────────────
+
+    function setEditing(id) {
+        _editId = id;
+        $('compose-title').textContent = id ? 'Edit scheduled notification' : 'New notification';
+        $('btn-stop-edit').hidden = !id;
+        $('f-error').hidden = true;
+        updateWhen();
+    }
+
+    function setWhen(iso) {
+        document.querySelector('input[name="f-when"][value="' + (iso ? 'later' : 'now') + '"]').checked = true;
+        var d = iso ? new Date(iso) : null;
+        $('f-at').value = d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+    }
+
+    /** Back to an empty form for a new one; the scheduled one stays as last saved. */
+    function stopEdit() {
+        clearForm();
+        $('f-audience').selectedIndex = $('f-platform').selectedIndex = 0; // not the edited one's audience
+        setWhen(null);
+        setEditing(null);
+        loadSize();
+    }
+
+    function askToEdit(id) {
+        if (id === _editId) { $('compose-col').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        if (!hasDraft()) { openEdit(id).catch(function (e) { showAlert(e.message, 'danger'); load(); }); return; }
+        $('confirm-title').textContent = 'Replace what is in the form?';
+        $('confirm-text').textContent = 'What you have typed and not saved will be lost.';
+        $('btn-confirm').textContent = 'Replace it';
+        _confirmAction = function () { return openEdit(id); };
+        bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
+    }
+
+    async function openEdit(id) {
+        var c = await PushCampaigns.get(id);
+        if (c.status !== 'SCHEDULED') throw new Error('This notification has already gone out or was cancelled, so it can no longer be edited.');
+        clearForm();
+        await fillForm(c);
+        setWhen(c.scheduledFor);
+        setEditing(id);
+        loadSize();
+        $('compose-col').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     // ── History ─────────────────────────────────────────────────────────
@@ -379,7 +449,8 @@
             $('campaign-list').innerHTML = res.data.length ? res.data.map(function (c) {
                 var st = STATUS[c.status] || { label: c.status, cls: 'bg-secondary-lt' };
                 var actions = c.status === 'SCHEDULED' && canSend
-                    ? '<div class="btn-list mt-2"><button class="btn btn-sm btn-outline-primary" data-send-now="' + esc(c.id) + '">Send now</button>' +
+                    ? '<div class="btn-list mt-2"><button class="btn btn-sm btn-primary" data-edit="' + esc(c.id) + '">Edit</button>' +
+                      '<button class="btn btn-sm btn-outline-primary" data-send-now="' + esc(c.id) + '">Send now</button>' +
                       '<button class="btn btn-sm btn-outline-danger" data-cancel="' + esc(c.id) + '">Cancel</button></div>'
                     : '';
                 return '<div class="list-group-item">' +
@@ -405,7 +476,7 @@
         $('confirm-title').textContent = 'Cancel this scheduled notification?';
         $('confirm-text').textContent = 'It will not be sent. You can create it again later.';
         $('btn-confirm').textContent = 'Cancel it';
-        _confirmAction = async function () { await PushCampaigns.cancel(id); showAlert('Scheduled notification cancelled.', 'success'); };
+        _confirmAction = async function () { await PushCampaigns.cancel(id); if (id === _editId) stopEdit(); showAlert('Scheduled notification cancelled.', 'success'); };
         bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
     }
 
@@ -413,7 +484,7 @@
         $('confirm-title').textContent = 'Send it now instead?';
         $('confirm-text').textContent = 'The scheduled notification goes out straight away. This cannot be undone.';
         $('btn-confirm').textContent = 'Send now';
-        _confirmAction = async function () { await PushCampaigns.sendNow(id); showAlert('Sending now. The results appear below in a moment.', 'success'); };
+        _confirmAction = async function () { await PushCampaigns.sendNow(id); if (id === _editId) stopEdit(); showAlert('Sending now. The results appear below in a moment.', 'success'); };
         bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
     }
 
@@ -443,6 +514,7 @@
             document.querySelectorAll('input[name="f-when"]').forEach(function (r) { r.addEventListener('change', updateWhen); });
             $('btn-send').addEventListener('click', askToSend);
             $('btn-test').addEventListener('click', sendTest);
+            $('btn-stop-edit').addEventListener('click', stopEdit);
             var me = (Auth.getUser && Auth.getUser()) || {};
             if (me.email) $('t-to').value = me.email;
             updatePreview();
@@ -473,6 +545,8 @@
             });
         });
         $('campaign-list').addEventListener('click', function (e) {
+            var ed = e.target.closest('[data-edit]');
+            if (ed) return askToEdit(ed.dataset.edit);
             var c = e.target.closest('[data-cancel]');
             if (c) return askToCancel(c.dataset.cancel);
             var s = e.target.closest('[data-send-now]');
