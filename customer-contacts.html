@@ -234,7 +234,17 @@
                                         <option value="false">Walk-in only</option>
                                     </select>
                                 </div>
-                                <div class="col-6 col-md-4 text-md-end">
+                                <div class="col-6 col-md-3">
+                                    <label class="form-label small mb-1" for="filter-sort">Sort by</label>
+                                    <select class="form-select form-select-sm" id="filter-sort">
+                                        <option value="">Newest first</option>
+                                        <option value="visits:desc">Most visits</option>
+                                        <option value="visits:asc">Fewest visits</option>
+                                        <option value="spend:desc">Highest spend</option>
+                                        <option value="spend:asc">Lowest spend</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-auto ms-md-auto text-md-end">
                                     <button type="button" class="btn btn-sm btn-outline-secondary"
                                         id="btn-toggle-more">More Filters</button>
                                     <button type="button" class="btn btn-sm btn-outline-secondary"
@@ -344,8 +354,8 @@
                                         <th>Phone</th>
                                         <th>Lifecycle</th>
                                         <th>Value</th>
-                                        <th class="text-center">Visits</th>
-                                        <th class="text-end">Total Spend</th>
+                                        <th class="text-center" data-sort="visits">Visits</th>
+                                        <th class="text-end" data-sort="spend">Total Spend</th>
                                         <th>Last Visit</th>
                                         <th>Branches</th>
                                     </tr>
@@ -389,6 +399,7 @@
     <script src="assets/js/api-utils/staff.js"></script>
     <script src="assets/js/api-utils/salon-bookings.js"></script>
     <script src="assets/js/api-utils/services.js"></script>
+    <script src="assets/js/customer-sort.js"></script>
     <script src="assets/js/tabler.min.js"></script>
     <script>
         var bootstrap = window.tabler.bootstrap;
@@ -431,6 +442,8 @@
                 document.getElementById(id).addEventListener('change', function () { currentPage = 1; load(); });
             });
 
+            CustomerSort.init(function () { currentPage = 1; load(); });
+
             document.getElementById('btn-toggle-more').addEventListener('click', function () {
                 var el = document.getElementById('more-filters');
                 var showing = el.style.display !== 'none';
@@ -445,6 +458,7 @@
                     'filter-min-avg-spend', 'filter-max-avg-spend'].forEach(function (id) {
                         document.getElementById(id).value = '';
                     });
+                CustomerSort.reset();
                 document.getElementById('filter-lifecycle').value = '';
                 document.getElementById('filter-value').value = '';
                 document.getElementById('filter-account').value = '';
@@ -570,7 +584,7 @@
             tbody.innerHTML = '<tr><td colspan="8" class="text-center py-5"><div class="spinner-border text-primary"></div></td></tr>';
             loadPerformance();
             try {
-                var params = getFilterParams();
+                var params = Object.assign(getFilterParams(), CustomerSort.params());
                 params.page = currentPage;
                 params.limit = 20;
                 var result = await SalonBookings.findAllCustomers(params);
