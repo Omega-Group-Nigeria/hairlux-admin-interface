@@ -294,6 +294,8 @@ var NavConfig = window.NavConfig || (() => {
                 { label: "Staff Records", href: "staff.html", permission: read("staff:read") },
                 // Each has its own read permission, matching the API.
                 { label: "Company Documents", href: "staff-documents.html", permission: read("company_documents:read") },
+                { label: "Certificates", href: "staff-certificates.html", permission: read("staff_certificates:read") },
+                { label: "Health Declarations", href: "staff-health.html", permission: read("staff_health:read") },
                 { label: "Announcements", href: "staff-announcements.html", permission: read("announcements:read") },
                 { label: "Tasks & Directives", href: "staff-directives.html", permission: read("tasks:read") },
                 { label: "Attendance", href: "staff-attendance.html", permission: read("attendance:read") },

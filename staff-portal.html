@@ -657,6 +657,13 @@
       margin-bottom: 24px
     }
 
+    /* ── CERTIFICATES & HEALTH ── */
+    .cert-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+    .cert-row:last-child { border-bottom: 0; }
+    .cert-main { flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
+    .cert-actions { display: flex; gap: 6px; }
+    .health-opt { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: var(--r2); font-size: 13px; cursor: pointer; }
+
     /* ── CARD ── */
     .card {
       background: var(--dark2);
@@ -2173,6 +2180,9 @@
             class="bdg amber">!</span></div>
         <div class="sb-item" onclick="show('training')"><span class="ico">🎓</span>My Training</div>
         <div class="sb-item" onclick="show('agreements')"><span class="ico">📋</span>Documents & Agreements</div>
+        <div class="sb-item" onclick="show('certificates')"><span class="ico">📜</span>My Certificates<span
+            class="bdg amber" id="cert-nav-badge" style="display:none" title="Certificates to correct">0</span></div>
+        <div class="sb-item" onclick="show('health')"><span class="ico">🩺</span>Health Declaration</div>
       </div>
       <div class="sb-item" onclick="show('attendance')"><span class="ico">🕐</span>Attendance</div>
       <div class="sb-item" onclick="show('leave')"><span class="ico">🗓️</span>Leave & Permission</div>
@@ -2763,6 +2773,46 @@
             </div>
             <div class="card-b" id="my-property-list">
               <div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Loading…</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ CERTIFICATES ═══ -->
+        <div id="certificates" class="screen">
+          <div class="card mb4">
+            <div class="card-h" style="gap:12px">
+              <h3>Academic & Professional Certificates</h3>
+              <button type="button" class="btn btn-gold btn-sm" id="cert-add" style="white-space:nowrap">+ Add certificate</button>
+            </div>
+            <div class="card-b">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:8px">HR checks each certificate and may contact the school or body that issued it. Once verified, a certificate can no longer be changed.</div>
+              <div id="my-certificates-list"><div style="color:var(--muted);font-size:13px;text-align:center;padding:12px">Loading…</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ═══ HEALTH DECLARATION ═══ -->
+        <div id="health" class="screen">
+          <div class="card mb4">
+            <div class="card-h"><h3>Health Declaration</h3><span class="badge b-blue">Voluntary</span></div>
+            <div class="card-b">
+              <div style="font-size:13px;line-height:1.6;margin-bottom:14px">Telling us about a health condition or challenge helps us support you at work and respond well in an emergency. 🔒 It is confidential: only authorized personnel can open it, and each time they do is recorded. You can change or withdraw it at any time.</div>
+              <div id="health-status" style="font-size:12px;color:var(--muted);margin-bottom:14px">Loading…</div>
+              <form id="health-form" novalidate style="display:none">
+                <label class="health-opt"><input type="radio" name="hasConditions" value="false"> No known health challenges</label>
+                <label class="health-opt"><input type="radio" name="hasConditions" value="true"> I have a health condition or challenge to declare</label>
+                <div id="health-details" style="display:none;margin-top:14px">
+                  <div class="form-group"><label class="label" for="health-conditions">Condition or challenge <span class="req">*</span></label>
+                    <textarea class="input" id="health-conditions" name="conditions" maxlength="2000" placeholder="e.g. Asthma"></textarea></div>
+                  <div class="form-group"><label class="label" for="health-support">Support you need at work (optional)</label>
+                    <textarea class="input" id="health-support" name="supportNeeded" maxlength="1000"></textarea></div>
+                  <div class="form-group"><label class="label" for="health-emergency">What to do in an emergency (optional)</label>
+                    <textarea class="input" id="health-emergency" name="emergencyNotes" maxlength="1000" placeholder="e.g. My inhaler is in my bag"></textarea></div>
+                </div>
+                <div id="health-message" role="status" style="font-size:12px;min-height:18px;margin:12px 0"></div>
+                <button type="submit" class="btn btn-gold btn-sm" id="health-save">Save declaration</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="health-withdraw" style="display:none">Withdraw</button>
+              </form>
             </div>
           </div>
         </div>
@@ -3439,6 +3489,8 @@
       'attendance': ['Attendance', 'Attendance'],
       'leave': ['Leave & Permission', 'Leave'],
       'company-property': ['Company Property', 'Company Property'],
+      'certificates': ['My Certificates', 'Certificates'],
+      'health': ['Health Declaration', 'Health Declaration'],
       'approvals': ['My Approvals', 'Approvals'],
       'bookings': ['Salon Bookings', 'Bookings'],
       'inventory': ['Inventory: Stock Management', 'Inventory'],
@@ -3473,7 +3525,7 @@
       document.getElementById('sb-backdrop').classList.remove('open');
     }
 
-    var PROFILE_GROUP_SCREENS = ['profile', 'onboarding', 'agreements'];
+    var PROFILE_GROUP_SCREENS = ['profile', 'onboarding', 'agreements', 'certificates', 'health'];
 
     function toggleProfileNavGroup(forceOpen) {
       const toggle = document.getElementById('sb-profile-toggle');
@@ -3520,6 +3572,7 @@
       if ((id === 'dashboard' || id === 'company-property') && typeof loadMyCompanyProperty === 'function') {
         loadMyCompanyProperty();
       }
+      if (typeof StaffRecords !== 'undefined') StaffRecords.open(id);
       if (id === 'training' && typeof loadTraining === 'function') {
         loadTraining();
       }
@@ -3569,6 +3622,7 @@
   <script src="./assets/js/reservation-scanner.js"></script>
   <script src="./assets/js/doc-files.js"></script>
   <script src="./assets/js/staff-portal-app.js"></script>
+  <script src="./assets/js/staff-portal-records.js"></script>
 <script src="assets/js/pwa.js" defer></script>
 </body>
 

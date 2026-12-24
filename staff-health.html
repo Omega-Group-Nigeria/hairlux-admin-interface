@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Staff Health Declarations</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+        <div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="page-pretitle">Staff</div>
+                    <h2 class="page-title">Staff Health Declarations</h2>
+                    <div class="text-secondary small mt-1">🔒 Confidential. Declaring is voluntary. Each time you open someone's details, your name and the time are recorded.</div>
+                </div>
+            </div>
+            <div class="page-body">
+                <div class="container-xl">
+                    <div class="row row-cards mb-3">
+                        <div class="col-4"><div class="card card-sm h-100"><div class="card-body"><div class="text-secondary small">Condition declared</div><div class="h2 mb-0" id="sum-declared">-</div></div></div></div>
+                        <div class="col-4"><div class="card card-sm h-100"><div class="card-body"><div class="text-secondary small">No known health challenges</div><div class="h2 mb-0" id="sum-none">-</div></div></div></div>
+                        <div class="col-4"><div class="card card-sm h-100"><div class="card-body"><div class="text-secondary small">No declaration</div><div class="h2 mb-0" id="sum-missing">-</div></div></div></div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header d-block">
+                            <div class="row g-2">
+                                <div class="col-md-4"><input class="form-control form-control-sm" id="f-search" aria-label="Search" placeholder="Search staff name or code..."></div>
+                                <div class="col-6 col-md-3"><select class="form-select form-select-sm" id="f-status" aria-label="Status"><option value="">All staff</option><option value="declared">Condition declared</option><option value="none">No known health challenges</option><option value="missing">No declaration</option></select></div>
+                                <div class="col-6 col-md-3"><select class="form-select form-select-sm" id="f-branch" aria-label="Branch"><option value="">All branches</option></select></div>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-vcenter card-table">
+                                <thead><tr><th>Staff</th><th>Branch</th><th>Status</th><th>Last updated</th><th></th></tr></thead>
+                                <tbody id="tbody"><tr><td colspan="5" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr></tbody>
+                            </table>
+                        </div>
+                        <div id="pager"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="offcanvas offcanvas-end" tabindex="-1" id="oc-health" aria-labelledby="oc-title" style="width:520px;max-width:100%">
+        <div class="offcanvas-header"><h2 class="offcanvas-title" id="oc-title"></h2><button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button></div>
+        <div class="offcanvas-body" id="oc-body"></div>
+    </div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="assets/js/simple-pager.js"></script>
+    <script src="assets/js/staff-health-page.js"></script>
+    <script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>
