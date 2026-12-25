@@ -142,6 +142,14 @@ const StaffComms = (() => {
 
     const STATUS_COLORS = { PENDING: "red", ACKNOWLEDGED: "warning", COMPLETED: "success" };
 
+    function decideDirective(id, decision, note) {
+        return jsonFetch("/admin/directives/" + id + "/decision", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ decision, note: note || undefined }),
+        });
+    }
+
     function directiveStatusBadge(status) {
         const value = String(status || "UNKNOWN").toUpperCase();
         const color = STATUS_COLORS[value] || "secondary";
@@ -198,6 +206,7 @@ const StaffComms = (() => {
         discardUpload,
         getAllDirectives,
         getStaffDirectives,
+        decideDirective,
         directiveStatusBadge,
         createdByName,
         announcementTargetLabel,

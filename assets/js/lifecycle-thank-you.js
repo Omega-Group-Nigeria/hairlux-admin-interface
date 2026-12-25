@@ -26,7 +26,7 @@ const ThankYouTab = (function () {
         $(id).innerHTML = msg ? '<div class="alert alert-' + type + ' mb-0">' + esc(msg) + '</div>' : '';
     }
 
-    var SAMPLE = { firstName: 'Ada', customerName: 'Ada Obi', serviceName: 'Knotless Braids', branchName: 'Lekki', bookingCode: 'HLB-001234' };
+    var SAMPLE = { firstName: 'Ada', customerName: 'Ada Obi', serviceName: 'Knotless Braids', branchName: 'Lekki', bookingCode: 'HLB-001234', feedbackLink: 'https://hairlux.com.ng/feedback.html?t=sample' };
     function fill(t) {
         return String(t || '').replace(/\{\{\s*(\w+)\s*\}\}/g, function (_m, k) { return SAMPLE[k] != null ? SAMPLE[k] : ''; }).replace(/[ \t]{2,}/g, ' ').trim();
     }
@@ -154,6 +154,7 @@ const ThankYouTab = (function () {
                 { key: 'serviceName', label: 'Service' },
                 { key: 'branchName', label: 'Branch' },
                 { key: 'bookingCode', label: 'Booking code' },
+                { key: 'feedbackLink', label: 'Link: are you satisfied?' },
             ], ['ty-emailBody', 'ty-emailSubject', 'ty-smsBody', 'ty-pushTitle', 'ty-pushBody']);
         }
         $('tab-thank-you').addEventListener('input', sync);

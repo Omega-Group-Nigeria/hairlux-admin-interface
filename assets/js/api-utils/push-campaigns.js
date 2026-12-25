@@ -40,6 +40,8 @@ const PushCampaigns = (function () {
         // People who tapped it, newest first: { data, meta }.
         opens: (id, page) => apiFetch(`${base}/${id}/opens` + qs({ page })),
         create: (payload) => apiFetch(base, jsonBody('POST', payload)),
+        // Change a scheduled one (every field again; no scheduledFor = send now).
+        update: (id, payload) => apiFetch(`${base}/${id}`, jsonBody('PUT', payload)),
         sendTest: (payload) => apiFetch(base + '/test', jsonBody('POST', payload)),
         cancel: (id) => apiFetch(`${base}/${id}/cancel`, jsonBody('POST')),
         sendNow: (id) => apiFetch(`${base}/${id}/send-now`, jsonBody('POST')),

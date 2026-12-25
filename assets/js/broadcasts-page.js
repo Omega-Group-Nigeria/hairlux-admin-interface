@@ -31,6 +31,7 @@
     var _meta = null;
     var _pending = null;
     var _confirmAction = null;
+    var _editId = null;       // the scheduled one being edited, or null for a new one
     var _refreshTimer = null;
     var _sizeTimer = null;
     var _size = null;
@@ -95,7 +96,7 @@
         var later = when() === 'later';
         $('f-at').classList.toggle('d-none', !later);
         $('at-hint').classList.toggle('d-none', !later);
-        $('btn-send').textContent = later ? 'Schedule' : 'Send now';
+        $('btn-send').textContent = _editId ? (later ? 'Save changes' : 'Save and send now') : later ? 'Schedule' : 'Send now';
         if (later && !$('f-at').value) {
             var d = new Date(Date.now() + 60 * 60 * 1000);
             d.setMinutes(0, 0, 0);
@@ -130,6 +131,7 @@
                 var total = _files.docs().reduce(function (n, d) { return n + (d.sizeBytes || 0); }, 0);
                 if (total > EMAIL_FILES_MAX) throw new Error('The files come to ' + DocFiles.size(total) + '. Everything attached to one email must come to at most 10 MB.');
                 if (_files.newIds().length) payload.documentIds = _files.newIds();
+                if (_editId && _files.removedIds().length) payload.removeDocumentIds = _files.removedIds();
             }
         }
         if (!payload.body) throw new Error('Write the message.');
@@ -199,7 +201,8 @@
             return;
         }
         var reach = _size && _size.channel === _pending.channel && _size.audience === _pending.audience ? ', about ' + people(_size.people) : '';
-        if (_pending.documentIds && _pending.documentIds.length) reach += ', with ' + plural(_pending.documentIds.length, 'file') + ' attached';
+        var attached = _pending.channel === 'EMAIL' && _files ? _files.docs().length : 0;
+        if (attached) reach += ', with ' + plural(attached, 'file') + ' attached';
         var cost = '';
         if (_pending.channel === 'SMS' && _size && _size.channel === 'SMS' && _size.audience === _pending.audience) {
             var parts = smsParts(_pending.body).parts;
@@ -214,17 +217,88 @@
                 : '<div class="text-secondary border rounded p-2 mb-2" style="white-space:pre-wrap;max-height:220px;overflow:auto">' + esc(_pending.body) + '</div>') +
             '<p class="mb-0">To ' + esc(AUDIENCE[_pending.audience]) + esc(reach) + (_pending.scheduledFor ? ', on <strong>' + esc(fmt(_pending.scheduledFor)) + '</strong>' : ', <strong>now</strong>') + '.' +
             (_pending.scheduledFor ? '' : ' This cannot be undone.') + '</p>' + cost;
-        $('btn-confirm').textContent = _pending.scheduledFor ? 'Schedule' : 'Send';
+        if (_editId) $('confirm-title').textContent = _pending.scheduledFor ? 'Save these changes?' : 'Save the changes and send it now?';
+        $('btn-confirm').textContent = _pending.scheduledFor ? (_editId ? 'Save' : 'Schedule') : 'Send';
         _confirmAction = sendPending;
         bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
     }
 
     async function sendPending() {
-        var r = await Broadcasts.create(_pending);
+        var editing = _editId;
+        var r = editing ? await Broadcasts.update(editing, _pending).catch(function (e) { load(); throw e; }) : await Broadcasts.create(_pending);
+        if (editing) stopEdit(); else clearForm();
+        showAlert(r.status === 'SCHEDULED' ? (editing ? 'Changes saved. It goes out ' : 'Scheduled for ') + fmt(r.scheduledFor) + '.' : 'Sending now. The results appear below as it goes.', 'success');
+    }
+
+    function setChannel(ch) {
+        var r = document.querySelector('input[name="f-channel"][value="' + ch + '"]');
+        r.checked = true;
+        r.dispatchEvent(new Event('change'));
+    }
+
+    function clearForm() {
         ['f-subject', 'f-body', 'f-email-body'].forEach(function (id) { $(id).value = ''; });
         if (_files) _files.reset([]);
         updateCounts();
-        showAlert(r.status === 'SCHEDULED' ? 'Scheduled for ' + fmt(r.scheduledFor) + '.' : 'Sending now. The results appear below as it goes.', 'success');
+    }
+
+    function hasDraft() {
+        return !!(_editId || $('f-subject').value.trim() || $('f-body').value.trim() || RichTextEditor.toText($('f-email-body').value).trim() || (_files && _files.docs().length));
+    }
+
+    async function fillForm(b) {
+        setChannel(b.channel);
+        $('f-audience').value = b.audience;
+        $('f-subject').value = b.subject || '';
+        $(b.channel === 'SMS' ? 'f-body' : 'f-email-body').value = b.body;
+        if (_files) _files.reset(b.documents || []);
+        updateCounts();
+    }
+
+    // ── Edit a scheduled one: the same form, filled in ─────────────────
+
+    function setEditing(id) {
+        _editId = id;
+        $('compose-title').textContent = id ? 'Edit scheduled broadcast' : 'New broadcast';
+        $('btn-stop-edit').hidden = !id;
+        $('f-error').hidden = true;
+        updateWhen();
+    }
+
+    function setWhen(iso) {
+        document.querySelector('input[name="f-when"][value="' + (iso ? 'later' : 'now') + '"]').checked = true;
+        var d = iso ? new Date(iso) : null;
+        $('f-at').value = d ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+    }
+
+    /** Back to an empty form for a new one; the scheduled one stays as last saved. */
+    function stopEdit() {
+        clearForm();
+        $('f-audience').selectedIndex = 0; // not the edited one's audience
+        setChannel('EMAIL');
+        setWhen(null);
+        setEditing(null);
+    }
+
+    function askToEdit(id) {
+        if (id === _editId) { $('compose-col').scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        if (!hasDraft()) { openEdit(id).catch(function (e) { showAlert(e.message, 'danger'); load(); }); return; }
+        $('confirm-title').textContent = 'Replace what is in the form?';
+        $('confirm-text').textContent = 'What you have typed and not saved will be lost.';
+        $('btn-confirm').textContent = 'Replace it';
+        _confirmAction = function () { return openEdit(id); };
+        bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
+    }
+
+    async function openEdit(id) {
+        var c = await Broadcasts.get(id);
+        if (c.status !== 'SCHEDULED') throw new Error('This broadcast has already gone out or was cancelled, so it can no longer be edited.');
+        clearForm();
+        await fillForm(c);
+        setWhen(c.scheduledFor);
+        setEditing(id);
+        loadSize();
+        $('compose-col').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
     // ── History ─────────────────────────────────────────────────────────
@@ -259,7 +333,8 @@
             $('broadcast-list').innerHTML = res.data.length ? res.data.map(function (b) {
                 var st = STATUS[b.status] || { label: b.status, cls: 'bg-secondary-lt' };
                 var actions = b.status === 'SCHEDULED' && canSend
-                    ? '<div class="btn-list mt-2"><button class="btn btn-sm btn-outline-primary" data-send-now="' + esc(b.id) + '">Send now</button>' +
+                    ? '<div class="btn-list mt-2"><button class="btn btn-sm btn-primary" data-edit="' + esc(b.id) + '">Edit</button>' +
+                      '<button class="btn btn-sm btn-outline-primary" data-send-now="' + esc(b.id) + '">Send now</button>' +
                       '<button class="btn btn-sm btn-outline-danger" data-cancel="' + esc(b.id) + '">Cancel</button></div>'
                     : '';
                 return '<div class="list-group-item">' +
@@ -284,7 +359,7 @@
         $('confirm-title').textContent = 'Cancel this scheduled broadcast?';
         $('confirm-text').textContent = 'It will not be sent. You can create it again later.';
         $('btn-confirm').textContent = 'Cancel it';
-        _confirmAction = async function () { await Broadcasts.cancel(id); showAlert('Scheduled broadcast cancelled.', 'success'); };
+        _confirmAction = async function () { await Broadcasts.cancel(id); if (id === _editId) stopEdit(); showAlert('Scheduled broadcast cancelled.', 'success'); };
         bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
     }
 
@@ -292,7 +367,7 @@
         $('confirm-title').textContent = 'Send it now instead?';
         $('confirm-text').textContent = 'The scheduled broadcast goes out straight away. This cannot be undone.';
         $('btn-confirm').textContent = 'Send now';
-        _confirmAction = async function () { await Broadcasts.sendNow(id); showAlert('Sending now. The results appear below as it goes.', 'success'); };
+        _confirmAction = async function () { await Broadcasts.sendNow(id); if (id === _editId) stopEdit(); showAlert('Sending now. The results appear below as it goes.', 'success'); };
         bootstrap.Modal.getOrCreateInstance($('modal-confirm')).show();
     }
 
@@ -307,6 +382,7 @@
             document.querySelectorAll('input[name="f-when"]').forEach(function (r) { r.addEventListener('change', updateWhen); });
             $('btn-send').addEventListener('click', askToSend);
             $('btn-test').addEventListener('click', sendTest);
+            $('btn-stop-edit').addEventListener('click', stopEdit);
             $('t-to').addEventListener('input', function () { _testTo[channel()] = this.value; });
             document.querySelectorAll('input[name="f-channel"]').forEach(function (r) { r.addEventListener('change', updateTestField); });
             updateTestField();
@@ -345,6 +421,8 @@
         });
         $('filter-channel').addEventListener('change', function () { _channelFilter = this.value; _page = 1; load(); });
         $('broadcast-list').addEventListener('click', function (e) {
+            var ed = e.target.closest('[data-edit]');
+            if (ed) return askToEdit(ed.dataset.edit);
             var c = e.target.closest('[data-cancel]');
             if (c) return askToCancel(c.dataset.cancel);
             var s = e.target.closest('[data-send-now]');

@@ -471,6 +471,7 @@
                                     <th class="text-end">Base</th>
                                     <th class="text-end">Commission Paid</th>
                                     <th class="text-end">Bonus</th>
+                                    <th class="text-end">Performance</th>
                                     <th class="text-end">Deductions</th>
                                     <th class="text-end">Tax</th>
                                     <th class="text-end">Pension</th>
@@ -482,6 +483,8 @@
                             <tbody id="detail-tbody"></tbody>
                         </table>
                     </div>
+                    <h4 class="mt-4 mb-2">Performance Pay</h4>
+                    <div id="performance-preview"></div>
                     <div class="d-flex align-items-center justify-content-between mt-4 mb-2">
                         <h4 class="mb-0">Bonuses &amp; Deductions</h4>
                     </div>
@@ -1068,7 +1071,15 @@
         }
 
         async function runApprove(id) {
-            if (!confirm('Approve this payroll period? This is your formal sign-off that the run is correct.')) return;
+            var perf = '';
+            try {
+                var d = await Payroll.getPerformancePreview(id);
+                if (d.policy) perf = '\n\nPerformance pay (' + d.policy.name + '): ' + d.totals.scored + ' of ' + d.totals.staff + ' staff have an approved score. Total bonus ' + Payroll.formatMoney(d.totals.bonus) + ', total salary adjustment ' + Payroll.formatMoney(d.totals.adjustment) + '. Open the period to see each person.';
+            } catch (e) {
+                alert('The performance calculation could not be loaded, so nothing was approved. ' + (e.message || ''));
+                return;
+            }
+            if (!confirm('Approve this payroll period? This is your formal sign-off that the run is correct.' + perf)) return;
             try {
                 await Payroll.approvePeriod(id);
                 loadPeriods();
@@ -1125,6 +1136,8 @@
             { key: 'overtimeAmount', label: 'Overtime' },
             { key: 'commissionPaid', label: 'Commission Paid' },
             { key: 'bonusTotal', label: 'Bonus' },
+            { key: 'performanceBonus', label: 'Performance Bonus' },
+            { key: 'performanceAdjustment', label: 'Performance Salary Adjustment' },
             { key: 'attendanceDeduction', label: 'Attendance / Absence Deduction' },
             { key: 'latePenaltyDeduction', label: 'Late Penalty' },
             { key: 'fineTotal', label: 'Fines' },
@@ -1205,7 +1218,7 @@
             currentPeriodId = id;
             document.getElementById('detail-alert').innerHTML = '';
             var tbody = document.getElementById('detail-tbody');
-            tbody.innerHTML = '<tr><td colspan="10" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr>';
+            tbody.innerHTML = '<tr><td colspan="11" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr>';
             new bootstrap.Modal(document.getElementById('modal-period-detail')).show();
 
             try {
@@ -1251,6 +1264,9 @@
                             '<td class="text-end">' + Payroll.formatMoney(p.baseSalary) + '</td>' +
                             '<td class="text-end">' + Payroll.formatMoney(p.commissionEarned) + '</td>' +
                             '<td class="text-end">' + Payroll.formatMoney(p.bonusTotal) + '</td>' +
+                            '<td class="text-end">' + (p.performanceScore == null && !Number(p.performanceBonus) && !Number(p.performanceAdjustment) ? '<span class="text-secondary">-</span>'
+                                : 'Bonus ' + Payroll.formatMoney(p.performanceBonus) + (Number(p.performanceAdjustment) ? '<div>Adjustment ' + Payroll.formatMoney(p.performanceAdjustment) + '</div>' : '') +
+                                (p.performanceScore == null ? '' : '<div class="text-secondary small">Score ' + Number(p.performanceScore) + '%</div>')) + '</td>' +
                             '<td class="text-end">' + Payroll.formatMoney(deductions) + '</td>' +
                             '<td class="text-end">' + Payroll.formatMoney(p.taxDeduction) + '</td>' +
                             '<td class="text-end">' + Payroll.formatMoney(p.pensionDeduction) + '</td>' +
@@ -1259,12 +1275,39 @@
                             '<td>' + rowActions + '</td>' +
                             '</tr>';
                     }).join('')
-                    : '<tr><td colspan="10" class="text-center text-secondary py-4">No payslips yet: generate this period first.</td></tr>';
+                    : '<tr><td colspan="11" class="text-center text-secondary py-4">No payslips yet: generate this period first.</td></tr>';
 
                 loadAdjustments(id, period.status);
+                loadPerformancePreview(id);
                 currentPeriodStatus = period.status;
             } catch (e) {
-                tbody.innerHTML = '<tr><td colspan="10" class="text-center text-danger py-4">' + esc(e.message || 'Failed to load.') + '</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="11" class="text-center text-danger py-4">' + esc(e.message || 'Failed to load.') + '</td></tr>';
+            }
+        }
+
+        /** Score, percentages and amounts for each person, so they can be checked before approval. */
+        async function loadPerformancePreview(periodId) {
+            var el = document.getElementById('performance-preview');
+            el.innerHTML = '<div class="text-secondary">Working out performance pay...</div>';
+            try {
+                var d = await Payroll.getPerformancePreview(periodId);
+                if (periodId !== currentPeriodId) return;
+                if (!d.policy && d.period.status !== 'RELEASED') {
+                    el.innerHTML = '<div class="text-secondary">No approved payout policy covers this period, so no performance pay is added. <a href="staff-performance.html">Performance &amp; KPIs</a></div>';
+                    return;
+                }
+                var rows = d.rows.filter(function (r) { return r.score !== null; });
+                var missing = d.rows.length - rows.length;
+                el.innerHTML = '<p class="mb-2">' + (d.policy ? 'Policy: <strong>' + esc(d.policy.name) + '</strong>. ' : '') + 'Total bonus <strong>' + Payroll.formatMoney(d.totals.bonus) + '</strong>, total salary adjustment <strong>' + Payroll.formatMoney(d.totals.adjustment) + '</strong>.' +
+                    (missing ? ' <span class="text-warning">' + missing + ' staff have no approved score and get no performance pay.</span>' : '') + '</p>' +
+                    (d.totals.changesOnApproval ? '<div class="alert alert-warning">' + d.totals.changesOnApproval + ' payslip(s) will change when you approve this period, because a score or policy was approved after payroll was generated. The figures below are what will be paid.</div>' : '') +
+                    '<div class="table-responsive"><table class="table table-sm table-vcenter"><thead><tr><th>Staff</th><th class="text-end">Basic salary earned</th><th class="text-end">Score</th><th>Band</th><th class="text-end">Bonus</th><th class="text-end">Salary adjustment</th><th></th></tr></thead><tbody>' +
+                    (rows.length ? rows.map(function (r) {
+                        return '<tr><td>' + esc(r.name) + '<div class="text-secondary small">' + esc(r.role) + '</div></td><td class="text-end">' + Payroll.formatMoney(r.salaryEarned) + '</td><td class="text-end">' + r.score + '%</td><td>' + esc(r.band || '-') + '</td>' +
+                            '<td class="text-end">' + Payroll.formatMoney(r.bonus) + '<div class="text-secondary small">' + (r.bonusPercent || 0) + '%</div></td><td class="text-end">' + Payroll.formatMoney(r.adjustment) + '<div class="text-secondary small">' + (r.adjustmentPercent || 0) + '%</div></td><td class="small text-secondary">' + esc(r.reason || '') + (r.changesOnApproval ? ' <span class="badge bg-yellow-lt">Changes on approval</span>' : '') + '</td></tr>';
+                    }).join('') : '<tr><td colspan="7" class="text-center text-secondary py-3">No approved scores for this period yet.</td></tr>') + '</tbody></table></div>';
+            } catch (e) {
+                el.innerHTML = '<div class="text-danger">' + esc(e.message || 'Failed to load performance pay.') + '</div>';
             }
         }
 
