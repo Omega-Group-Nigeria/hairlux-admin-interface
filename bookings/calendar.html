@@ -619,6 +619,10 @@
                 } else {
                     html += '<span class="text-secondary small">Reservation already used.</span>';
                 }
+                // Cancelling refunds the wallet by the cancellation policy. Not once used.
+                if (b.status !== "CANCELLED" && !b.reservationUsed && Bookings.canAdminCancelBooking(b) && RBAC.can('bookings:update_status')) {
+                    html += '<button class="btn btn-danger" onclick="openCancelBookingModal(\'' + safeId + '\')">Cancel</button>';
+                }
             } else if (bookingType === "HOME_SERVICE") {
                 if (Bookings.canAdminRetryMatching(b)) {
                     html += '<button class="btn btn-warning" onclick="handleDetailAction(\'' + safeId + '\',\'retry-matching\',null,null)">Retry Matching</button>';
