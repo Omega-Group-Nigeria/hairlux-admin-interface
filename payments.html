@@ -267,6 +267,14 @@
                                                 placeholder="Name or email…">
                                         </div>
                                     </div>
+                                    <div class="col-12 col-md-3">
+                                        <label class="form-label text-secondary small mb-1" for="filter-sort">Sort by</label>
+                                        <select id="filter-sort" class="form-select form-select-sm">
+                                            <option value="">Newest first</option>
+                                            <option value="walletBalance:desc">Highest balance</option>
+                                            <option value="walletBalance:asc">Lowest balance</option>
+                                        </select>
+                                    </div>
                                     <div class="col-6 col-md-2 col-lg-2">
                                         <label class="form-label text-secondary small mb-1">Per page</label>
                                         <select id="wallet-limit" class="form-select form-select-sm">
@@ -291,7 +299,7 @@
                                                 <th class="w-1 text-secondary">#</th>
                                                 <th>User</th>
                                                 <th>Email</th>
-                                                <th>Balance</th>
+                                                <th data-sort="walletBalance">Balance</th>
                                                 <th>Transactions</th>
                                                 <th>Last Activity</th>
                                                 <th class="w-1">Actions</th>
@@ -421,6 +429,7 @@
     <!-- SCRIPTS -->
     <script src="assets/js/api-utils/auth.js"></script>    <script src="assets/js/api-utils/rbac.js"></script>    <script src="assets/js/api-utils/users.js"></script>
     <script src="assets/js/api-utils/wallets.js"></script>
+    <script src="assets/js/customer-sort.js"></script>
     <script src="./assets/js/tabler.min.js"></script>
 
     <!-- TRANSACTION DETAIL OFFCANVAS -->
@@ -533,10 +542,14 @@
                 walletsState.limit = parseInt(this.value, 10); walletsState.page = 1; loadWallets();
             });
 
+            // ── Wallet sort (dropdown and Balance heading) ────────────────────────
+            CustomerSort.init(function () { walletsState.page = 1; loadWallets(); });
+
             // ── Wallet clear ──────────────────────────────────────────────────────
             document.getElementById("btn-wallet-clear").addEventListener("click", function () {
                 document.getElementById("wallet-search").value = "";
                 document.getElementById("wallet-limit").value  = "20";
+                CustomerSort.reset();
                 walletsState.search = ""; walletsState.limit = 20; walletsState.page = 1;
                 loadWallets();
             });
@@ -656,6 +669,7 @@
             document.getElementById("results-label").textContent = "Loading…";
             try {
                 var result = await Users.getAll({
+                    ...CustomerSort.params(),
                     search: walletsState.search,
                     page:   walletsState.page,
                     limit:  walletsState.limit,

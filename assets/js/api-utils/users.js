@@ -89,6 +89,8 @@ const Users = (() => {
         if (params.role) q.set("role", params.role);
         if (params.page) q.set("page", params.page);
         if (params.limit) q.set("limit", params.limit);
+        if (params.sortBy) q.set("sortBy", params.sortBy);
+        if (params.sortOrder) q.set("sortOrder", params.sortOrder);
         const res = await Auth.fetch("/admin/users?" + q.toString());
         const raw = await res.json();
         if (!res.ok) throw new Error(raw.message || "Failed to load users");
