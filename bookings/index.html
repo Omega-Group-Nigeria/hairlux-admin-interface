@@ -586,11 +586,15 @@
                 if (isUsed) {
                     return '<span class="text-secondary"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon me-1"><path d="M5 12l5 5l10 -10"/></svg>This reservation has already been used.</span>';
                 }
+                // Cancelling refunds the wallet by the cancellation policy. Not once used.
+                var cancelBtn = Bookings.canAdminCancelBooking(b) && RBAC.can('bookings:update_status')
+                    ? '<button class="btn btn-danger me-2" onclick="openCancelBookingModal(\'' + id + '\')">Cancel</button>'
+                    : '';
                 // Not fully paid yet (online deposit or pay at branch): take the balance first.
                 // Ad bookings: only by transfer to the customer's own account (panel mounted after render).
                 var due = Number(b.balanceDue) || 0;
                 if (BalanceTransfer.isTransferOnly(b)) {
-                    return '<div id="use-balance-transfer" style="max-width:520px"></div>' +
+                    return '<div id="use-balance-transfer" style="max-width:520px"></div>' + cancelBtn +
                         '<button class="btn btn-success" id="btn-mark-used" disabled onclick="markAsUsed(\'' + code + '\')">' +
                         '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon me-1"><path d="M5 12l5 5l10 -10"/></svg>' +
                         'Take balance from transfer and check in' +
@@ -604,7 +608,7 @@
                       '<option value="CASH">Cash</option><option value="BANK_TRANSFER">Bank transfer</option>' +
                       '<option value="POS">POS</option><option value="CARD">Card</option></select></div>'
                     : '';
-                return balancePicker + '<button class="btn btn-success" id="btn-mark-used" onclick="markAsUsed(\'' + code + '\')">' +
+                return balancePicker + cancelBtn + '<button class="btn btn-success" id="btn-mark-used" onclick="markAsUsed(\'' + code + '\')">' +
                     '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon me-1"><path d="M5 12l5 5l10 -10"/></svg>' +
                     'Mark as Used / Check In' +
                     '</button>';
