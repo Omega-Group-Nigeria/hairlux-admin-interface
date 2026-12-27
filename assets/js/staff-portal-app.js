@@ -4406,7 +4406,7 @@ async function loadSalesData() {
     var todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
     var result = await ProductSalesSelf.getAll({ from: todayStart.toISOString() });
-    var sales = result.data || result || [];
+    var sales = (result.data || result || []).filter(function (s) { return s.status !== 'VOIDED'; });
 
     var todayTotal = sales.reduce(function (sum, s) { return sum + Number(s.totalAmount || 0); }, 0);
 
@@ -4422,7 +4422,7 @@ async function loadSalesData() {
         }).join(', ');
         return '<tr>' +
           '<td class="text-secondary small">' + new Date(s.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '</td>' +
-          '<td>' + escapeHtml(s.customerName || '-') + '</td>' +
+          '<td>' + escapeHtml(s.customerName || '-') + (s.source === 'BOOKING' ? '<div class="text-secondary small">With booking ' + escapeHtml(s.bookingCode) + '</div>' : '') + '</td>' +
           '<td class="text-secondary small">' + escapeHtml(itemsLabel || '-') + '</td>' +
           '<td>' + escapeHtml(s.soldBy ? s.soldBy.name : '-') + '</td>' +
           '<td style="font-weight:700">' + sbFormatMoney(s.totalAmount) + '</td>' +
