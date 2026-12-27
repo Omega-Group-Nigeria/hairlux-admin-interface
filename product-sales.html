@@ -142,7 +142,14 @@
                             <div class="row g-2 mb-3">
                                 <div class="col-md-4">
                                     <input type="text" class="form-control" id="f-search"
-                                        placeholder="Search customer name/phone">
+                                        placeholder="Search customer name, phone or booking code">
+                                </div>
+                                <div class="col-md-3">
+                                    <select class="form-select" id="f-source" aria-label="Where it was sold">
+                                        <option value="">All sales</option>
+                                        <option value="DIRECT">Direct sales</option>
+                                        <option value="BOOKING">With a booking</option>
+                                    </select>
                                 </div>
                                 <div class="col-md-2">
                                     <button class="btn btn-outline-secondary w-100" id="btn-clear-filters">Clear</button>
@@ -312,6 +319,7 @@
 
             document.getElementById('f-branch').addEventListener('change', load);
             document.getElementById('f-status').addEventListener('change', load);
+            document.getElementById('f-source').addEventListener('change', renderFromCache);
             document.getElementById('f-from').addEventListener('change', load);
             document.getElementById('f-to').addEventListener('change', load);
             var searchTimer;
@@ -322,6 +330,7 @@
             document.getElementById('btn-clear-filters').addEventListener('click', function () {
                 document.getElementById('f-branch').value = RBAC.scopeBranchId('');
                 document.getElementById('f-status').value = '';
+                document.getElementById('f-source').value = '';
                 document.getElementById('f-from').value = '';
                 document.getElementById('f-to').value = '';
                 document.getElementById('f-search').value = '';
@@ -364,11 +373,13 @@
 
         function renderFromCache() {
             var status = document.getElementById('f-status').value;
+            var source = document.getElementById('f-source').value;
             var search = document.getElementById('f-search').value.trim().toLowerCase();
             var rows = _lastLoaded.filter(function (s) {
                 if (status && s.status !== status) return false;
+                if (source && (s.source || 'DIRECT') !== source) return false;
                 if (search) {
-                    var hay = ((s.customerName || '') + ' ' + (s.customerPhone || '')).toLowerCase();
+                    var hay = ((s.customerName || '') + ' ' + (s.customerPhone || '') + ' ' + (s.bookingCode || '')).toLowerCase();
                     if (hay.indexOf(search) === -1) return false;
                 }
                 return true;
@@ -404,12 +415,13 @@
                 var customer = s.customerName || s.customerPhone
                     ? esc(s.customerName || '') + (s.customerPhone ? ' (' + esc(s.customerPhone) + ')' : '')
                     : '<span class="text-secondary">Walk-in</span>';
-                var canVoid = s.status === 'COMPLETED' && RBAC.can('product_sales:void');
+                // A sale made with a booking is undone by reversing the booking.
+                var canVoid = s.source !== 'BOOKING' && s.status === 'COMPLETED' && RBAC.can('product_sales:void');
                 return '<tr>' +
                     '<td class="text-secondary small">' + new Date(s.createdAt).toLocaleString('en-NG') + '</td>' +
                     '<td>' + esc(s.branch ? s.branch.name : '-') + '</td>' +
                     '<td>' + soldBy + '</td>' +
-                    '<td>' + customer + '</td>' +
+                    '<td>' + customer + (s.source === 'BOOKING' ? '<div class="text-secondary small">With booking ' + esc(s.bookingCode) + '</div>' : '') + '</td>' +
                     '<td class="text-truncate" style="max-width:220px" title="' + esc(itemsSummary) + '">' + esc(itemsSummary) + '</td>' +
                     '<td>' + esc((s.paymentMethod || '-').replace('_', ' ')) + '</td>' +
                     '<td class="text-end fw-semibold">' + ProductSales.formatMoney(s.totalAmount) + '</td>' +
@@ -427,7 +439,10 @@
             document.getElementById('view-body').innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
             new bootstrap.Modal(document.getElementById('modal-view')).show();
             try {
-                var s = await ProductSales.getOne(id);
+                // Booking sales already came in full with the list.
+                var s = _lastLoaded.find(function (r) { return r.id === id && r.source === 'BOOKING'; }) || await ProductSales.getOne(id);
+                var itemsTotal = (s.items || []).reduce(function (sum, i) { return sum + Number(i.unitPrice) * i.quantity; }, 0);
+                var discount = s.source === 'BOOKING' ? itemsTotal - Number(s.totalAmount) : 0;
                 var itemsRows = (s.items || []).map(function (i) {
                     return '<tr><td>' + esc(i.item ? i.item.name : '-') + '</td><td>' + i.quantity + '</td>' +
                         '<td>' + ProductSales.formatMoney(i.unitPrice) + '</td>' +
@@ -440,6 +455,7 @@
                     (s.voidReason ? '<div class="mt-1">' + esc(s.voidReason) + '</div>' : '') + '</div>'
                     : '';
                 document.getElementById('view-body').innerHTML =
+                    (s.source === 'BOOKING' ? '<div class="alert alert-info"><div>Sold with booking <strong>' + esc(s.bookingCode) + '</strong>. To undo it, reverse the booking in Salon Bookings.</div></div>' : '') +
                     '<div class="row g-2 mb-3">' +
                     '<div class="col-6"><div class="text-secondary small">Branch</div><div>' + esc(s.branch ? s.branch.name : '-') + '</div></div>' +
                     '<div class="col-6"><div class="text-secondary small">Sold By</div><div>' + esc(s.soldBy ? s.soldBy.name : '-') + '</div></div>' +
@@ -449,7 +465,7 @@
                     '<div class="col-6"><div class="text-secondary small">Date</div><div>' + new Date(s.createdAt).toLocaleString('en-NG') + '</div></div>' +
                     '</div>' +
                     '<table class="table table-sm"><thead><tr><th>Item</th><th>Qty</th><th>Unit Price</th><th>Subtotal</th></tr></thead><tbody>' + itemsRows + '</tbody>' +
-                    '<tfoot><tr><td colspan="3" class="text-end fw-semibold">Total</td><td class="fw-semibold">' + ProductSales.formatMoney(s.totalAmount) + '</td></tr></tfoot></table>' +
+                    '<tfoot>' + (discount >= 0.01 ? '<tr><td colspan="3" class="text-end">Share of the booking\'s discount</td><td>-' + ProductSales.formatMoney(discount) + '</td></tr>' : '') + '<tr><td colspan="3" class="text-end fw-semibold">Total</td><td class="fw-semibold">' + ProductSales.formatMoney(s.totalAmount) + '</td></tr></tfoot></table>' +
                     voidInfo;
             } catch (e) {
                 document.getElementById('view-body').innerHTML = '<div class="text-danger text-center py-4">' + esc(e.message || 'Failed to load.') + '</div>';
