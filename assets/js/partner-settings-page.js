@@ -1,6 +1,6 @@
 /**
  * Partner Settings page (partner-settings.html): booking and payout rules,
- * review window and Hairlux Certified rules, automatic arrival,
+ * automatic payouts, review window and Hairlux Certified rules, automatic arrival,
  * commission rules (default and per category) and business categories.
  * Requires: auth.js, rbac.js, partners.js, tabler.min.js
  */
@@ -9,10 +9,12 @@
 
     var U = PartnerUI;
     var esc = U.esc;
-    var P = { read: 'partners:read', manage: 'partners:manage_settings' };
+    var P = { read: 'partners:read', manage: 'partners:manage_settings', approve: 'partners:approve_payouts' };
     var NUM = ['acceptWindowMinutes', 'autoConfirmHours', 'earningsHoldDays', 'payoutMinimum', 'slotIntervalMinutes', 'minNoticeMinutes', 'maxAdvanceDays', 'customerFreeCancelHours', 'noShowRefundPercent',
         'reviewWindowDays', 'scoreWindowDays', 'certificationMinScore', 'certificationMinRating', 'certificationMinReviews', 'certificationMinCompletedBookings',
         'arrivalRadiusMeters', 'arrivalWindowBeforeMinutes'];
+    var AUTO_NUM = ['autoPayoutWeekday', 'autoPayoutMonthDay', 'autoPayoutHour', 'autoPayoutMaxPerPartner', 'autoPayoutMaxPerRun'];
+    var AUTO_TEXT = ['autoPayoutMode', 'autoPayoutFrequency'];
     var BOOL = ['acceptingApplications', 'requireServiceReview', 'autoArrivalEnabled'];
     var TEXT = ['payoutMethod', 'agreementVersion'];
     var _categories = [];
@@ -25,9 +27,20 @@
     async function loadSettings() {
         var s = await Partners.settings();
         BOOL.forEach(function (k) { $('s-' + k).checked = !!s[k]; });
-        NUM.forEach(function (k) { $('s-' + k).value = Number(s[k]); });
-        TEXT.forEach(function (k) { $('s-' + k).value = s[k]; });
+        NUM.concat(AUTO_NUM).forEach(function (k) { $('s-' + k).value = Number(s[k]); });
+        TEXT.concat(AUTO_TEXT).forEach(function (k) { $('s-' + k).value = s[k]; });
+        showAutoFields();
     }
+
+    /** Only the automatic payout fields that matter for the chosen mode and frequency. */
+    function showAutoFields() {
+        var mode = $('s-autoPayoutMode').value, freq = $('s-autoPayoutFrequency').value;
+        document.querySelectorAll('[data-auto]').forEach(function (el) {
+            el.hidden = mode === 'OFF' || (el.dataset.freq && el.dataset.freq !== freq) || (el.hasAttribute('data-send') && mode !== 'SEND');
+        });
+        $('auto-send-hint').hidden = mode !== 'SEND';
+    }
+    ['s-autoPayoutMode', 's-autoPayoutFrequency'].forEach(function (id) { $(id).addEventListener('change', showAutoFields); });
 
     async function loadRules() {
         var rules = await Partners.commissionRules();
@@ -54,6 +67,10 @@
             BOOL.forEach(function (k) { payload[k] = $('s-' + k).checked; });
             NUM.forEach(function (k) { payload[k] = Number($('s-' + k).value); });
             TEXT.forEach(function (k) { payload[k] = $('s-' + k).value.trim(); });
+            if (can(P.approve)) {
+                AUTO_NUM.forEach(function (k) { payload[k] = Number($('s-' + k).value); });
+                AUTO_TEXT.forEach(function (k) { payload[k] = $('s-' + k).value; });
+            }
             await Partners.saveSettings(payload);
             showAlert('Settings saved.', 'success');
         } catch (e) { err('s-error', e.message); } finally { btn.disabled = false; }
@@ -99,6 +116,7 @@
             document.querySelectorAll('#settings-form input, #settings-form select, #rule-form input, #rule-form select, #c-name').forEach(function (el) { el.disabled = true; });
             ['btn-save-settings', 'btn-save-rule', 'btn-add-category'].forEach(function (id) { $(id).hidden = true; });
         }
+        if (!can(P.approve)) AUTO_NUM.concat(AUTO_TEXT).forEach(function (k) { $('s-' + k).disabled = true; });
         try { await Promise.all([loadSettings(), loadCategories(), loadRules()]); } catch (e) { showAlert(e.message); }
     });
 })();
