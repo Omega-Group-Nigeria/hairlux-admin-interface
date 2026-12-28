@@ -24,6 +24,7 @@
     async function loadSummary() {
         try {
             var [s, b] = await Promise.all([Partners.payoutSummary(), Partners.balances({})]);
+            renderAuto(s.automatic);
             $('kpi-payable').textContent = U.naira(b.totals.payable);
             $('kpi-payable-sub').textContent = b.totals.payableCount + ' partner' + (b.totals.payableCount === 1 ? '' : 's') + ' can be paid';
             $('kpi-pending').textContent = U.naira(b.totals.pending);
@@ -31,6 +32,16 @@
             $('kpi-progress').textContent = s.transfersInProgress + s.manualToPay;
             $('kpi-progress-sub').textContent = s.manualToPay ? s.manualToPay + ' manual payout(s) to pay from the bank' : 'Paystack transfers settling';
         } catch (e) { /* the list still loads */ }
+    }
+
+    /** What the schedule does next, and how the last one went. */
+    function renderAuto(a) {
+        var on = a && a.mode !== 'OFF';
+        $('auto-note').hidden = !on;
+        if (!on) return;
+        $('auto-note').innerHTML = '<div><strong>Automatic payouts are on.</strong> Next: ' + U.dateTime(a.nextRunAt) + (a.mode === 'SEND' ? ', sent by Paystack within the limits' : ', prepared for an admin to approve') + '.' +
+            (a.lastRunAt ? '<div class="small text-secondary">Last: ' + U.dateTime(a.lastRunAt) + '. ' + esc(a.lastResult || '') + '</div>' : '') +
+            ' <a href="partner-settings.html">Change</a></div>';
     }
 
     async function load() {
@@ -70,7 +81,8 @@
             : '<button class="btn btn-sm" data-check="' + esc(p.id) + '">Check status</button>';
     }
     function payoutRow(p) {
-        return '<tr><td>' + esc(p.partner ? p.partner.businessName : '') + '</td><td>' + U.badge(PAYOUT, p.status) + (p.failureReason ? '<div class="small text-danger">' + esc(p.failureReason) + '</div>' : '') + '</td>' +
+        return '<tr><td>' + esc(p.partner ? p.partner.businessName : '') + '</td><td>' + U.badge(PAYOUT, p.status) + (p.failureReason ? '<div class="small text-danger">' + esc(p.failureReason) + '</div>' : '') +
+            (p.status === 'PENDING' && p.holdReason ? '<div class="small text-secondary">' + esc(p.holdReason) + '</div>' : '') + '</td>' +
             '<td class="text-end">' + U.naira(p.amount) + '</td><td>' + (p.bankName ? esc(p.bankName) + ' ' + esc(p.accountNumber) + '<div class="small text-secondary">' + esc(p.accountName || '') + '</div>' : '-') + '</td>' +
             '<td class="font-monospace small">' + esc(p.runCode || '-') + '</td><td>' + U.dateTime(p.paidAt || p.approvedAt || p.createdAt) + '</td><td class="text-end">' + payoutActions(p) + '</td></tr>';
     }
