@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- PWA: installable app (see sw.js / assets/js/pwa.js) -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#182433" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#14171c" media="(prefers-color-scheme: dark)" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Hairlux" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <link href="assets/img/pwa/apple-touch-icon.png" rel="apple-touch-icon" />
+    <title>Hairlux Admin | Spin &amp; Win</title>
+    <link rel="icon" href="./favicon.ico" type="image/x-icon" />
+    <link href="./assets/styles/tabler.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-vendors.min.css" rel="stylesheet" />
+    <link href="./assets/styles/tabler-themes.min.css" rel="stylesheet" />
+    <link href="./assets/styles/navbar-left.css" rel="stylesheet" />
+    <style>
+        @import url("https://rsms.me/inter/inter.css");
+    </style>
+</head>
+
+<body>
+    <script src="./assets/js/config.js"></script>
+    <script src="./assets/js/tabler-theme.min.js"></script>
+    <div class="page">
+        <header class="navbar navbar-expand-md d-print-none" data-bs-theme="dark">
+            <div class="container-xl">
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
+                    data-bs-target="#navbar-menu"><span class="navbar-toggler-icon"></span></button>
+                <a href="./index.html" class="navbar-brand navbar-brand-autodark"><img
+                        src="assets/img/logo-side-white.webp" alt="" style="margin-right: 35px;" width="100px"></a>
+                <div class="navbar-nav flex-row order-md-last">
+                    <div class="nav-item dropdown">
+                        <a href="#" class="nav-link d-flex lh-1 p-0 px-2" data-bs-toggle="dropdown">
+                            <span class="avatar avatar-sm bg-primary text-white" id="navbar-user-avatar">A</span>
+                            <div class="d-none d-xl-block ps-2">
+                                <div id="navbar-user-name">Admin</div>
+                                <div class="mt-1 small text-secondary" id="navbar-user-role">Administrator</div>
+                            </div>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end dropdown-menu-arrow" data-bs-theme="light">
+                            <div class="dropdown-header">
+                                <div class="fw-semibold" id="dropdown-user-name">Admin User</div>
+                                <div class="text-secondary small text-truncate d-block" id="dropdown-user-email">
+                                    admin.email</div>
+                            </div>
+                            <div class="dropdown-divider"></div>
+                            <a href="./settings.html" class="dropdown-item">Settings</a>
+                            <div class="dropdown-divider"></div>
+                            <a href="#" id="logout-btn" class="dropdown-item text-danger">Logout</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="collapse navbar-collapse" id="navbar-menu">
+                    <ul class="navbar-nav" id="app-sidebar"></ul>
+                    <script src="./assets/js/nav-config.js"></script>
+                    <script src="./assets/js/layout.js"></script>
+                    <script>Layout.init();</script>
+                </div>
+            </div>
+        </header>
+
+
+<div class="page-wrapper">
+            <div class="page-header d-print-none">
+                <div class="container-xl">
+                    <div class="page-pretitle">Customers &amp; Marketing</div>
+                    <h2 class="page-title">Spin &amp; Win</h2>
+                    <div class="text-secondary small">Customers enter a campaign's code or scan its QR in the app and spin for free. Every spin is a random draw; nobody is sure to win.</div>
+                </div>
+            </div>
+            <div class="page-body">
+                <div class="container-xl">
+                    <div id="page-alert"></div>
+                    <ul class="nav nav-tabs mb-3" id="tabs">
+                        <li class="nav-item"><a class="nav-link active" href="#" data-tab="campaigns">Campaigns</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" data-tab="wins">Prizes won</a></li>
+                        <li class="nav-item" data-perm="roulette:fulfil"><a class="nav-link" href="#" data-tab="collect">Hand over a prize</a></li>
+                    </ul>
+
+                    <!-- Campaign list -->
+                    <div class="card" id="pane-campaigns">
+                        <div class="card-header"><h3 class="card-title">Campaigns</h3><button class="btn btn-primary ms-auto" id="btn-new" data-perm="roulette:manage">New campaign</button></div>
+                        <div class="table-responsive"><table class="table table-vcenter card-table">
+                            <thead><tr><th>Campaign</th><th>Status</th><th>Dates</th><th class="text-end">Players</th><th class="text-end">Spins</th><th class="text-end">Prizes won</th><th></th></tr></thead>
+                            <tbody id="campaign-body"><tr><td colspan="7" class="text-center text-secondary py-5">Loading...</td></tr></tbody>
+                        </table></div>
+                    </div>
+
+                    <!-- One campaign: report and players -->
+                    <div id="pane-detail" hidden>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <button class="btn btn-sm" data-back>&larr; Campaigns</button>
+                            <h3 class="mb-0" id="d-name"></h3><span id="d-state"></span>
+                            <div class="ms-auto btn-list" id="d-actions"></div>
+                        </div>
+                        <div class="row row-cards mb-3" id="d-kpis"></div>
+                        <div class="card mb-3">
+                            <div class="card-header"><h3 class="card-title">Prizes</h3><button class="btn btn-sm ms-auto" id="btn-report-csv">Download report</button></div>
+                            <div class="table-responsive"><table class="table table-vcenter card-table">
+                                <thead><tr><th>Prize</th><th class="text-end">Quantity</th><th class="text-end">Won</th><th class="text-end">Left</th><th class="text-end">Given or used</th><th class="text-end">Still open</th><th class="text-end">Expired</th><th class="text-end">Redeemed</th><th class="text-end">Est. cost</th></tr></thead>
+                                <tbody id="d-prizes"></tbody>
+                            </table></div>
+                        </div>
+                        <div class="card mb-3">
+                            <div class="card-header"><h3 class="card-title">Day by day</h3></div>
+                            <div class="table-responsive" style="max-height:320px;overflow:auto"><table class="table table-sm table-vcenter card-table"><thead><tr><th>Day</th><th class="text-end">Players</th><th class="text-end">Spins</th><th class="text-end">Wins</th></tr></thead><tbody id="d-days"></tbody></table></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-header flex-wrap gap-2"><h3 class="card-title">Players</h3>
+                                <input type="search" class="form-control ms-auto" style="max-width:240px" id="pl-search" placeholder="Name, email or phone">
+                                <select class="form-select" style="max-width:220px" id="pl-show"><option value="">All players</option><option value="WON">Won</option><option value="NOT_WON">Did not win</option><option value="SHARED_IP">Same network as others</option><option value="BLOCKED">Blocked</option></select>
+                                <button class="btn" id="btn-players-csv">Download CSV</button>
+                            </div>
+                            <div class="table-responsive"><table class="table table-vcenter card-table">
+                                <thead><tr><th>Customer</th><th class="text-end">Spins</th><th class="text-end">Wins</th><th>Joined</th><th>Checks</th><th></th></tr></thead><tbody id="pl-body"></tbody>
+                            </table></div>
+                            <div class="card-footer d-flex align-items-center"><div class="text-secondary small" id="pl-label"></div><div class="ms-auto btn-list"><button class="btn btn-sm" id="pl-prev">Previous</button><button class="btn btn-sm" id="pl-next">Next</button></div></div>
+                        </div>
+                    </div>
+
+                    <!-- Campaign form -->
+                    <div id="pane-form" hidden>
+                        <div class="d-flex align-items-center gap-2 mb-3"><button class="btn btn-sm" data-back>&larr; Campaigns</button><h3 class="mb-0" id="f-title"></h3></div>
+                        <div class="card mb-3"><div class="card-header"><h3 class="card-title">Campaign</h3></div><div class="card-body"><div class="row g-3">
+                            <div class="col-md-6"><label class="form-label required" for="c-name">Name</label><input class="form-control" id="c-name" maxlength="80" placeholder="e.g. New Year Spin &amp; Win"></div>
+                            <div class="col-md-6"><label class="form-label required" for="c-code">Access code</label><input class="form-control font-monospace text-uppercase" id="c-code" maxlength="30" placeholder="e.g. NEWYEAR2027"><div class="form-hint">4 to 16 letters or digits. The QR is made from it.</div></div>
+                            <div class="col-12"><label class="form-label" for="c-description">Description</label><textarea class="form-control" id="c-description" rows="2" maxlength="1000"></textarea></div>
+                            <div class="col-md-6"><label class="form-label required" for="c-startsAt">Starts</label><input type="datetime-local" class="form-control" id="c-startsAt"></div>
+                            <div class="col-md-6"><label class="form-label required" for="c-endsAt">Ends</label><input type="datetime-local" class="form-control" id="c-endsAt"></div>
+                            <div class="col-md-6"><label class="form-label" for="c-banner-file">Promotional banner</label><input type="file" class="form-control" id="c-banner-file" accept="image/png,image/jpeg,image/webp,image/gif"><input type="hidden" id="c-bannerUrl"><div id="c-banner-preview" class="mt-2"></div></div>
+                            <div class="col-md-6"><label class="form-label" for="c-termsText">Terms (shown in the app)</label><textarea class="form-control" id="c-termsText" rows="3" maxlength="5000"></textarea></div>
+                        </div></div></div>
+
+                        <div class="card mb-3"><div class="card-header"><h3 class="card-title">Who can play</h3></div><div class="card-body"><div class="row g-3">
+                            <div class="col-md-4"><label class="form-label required" for="c-maxSpins">Free spins per customer</label><input type="number" class="form-control" id="c-maxSpins" min="1" max="50"></div>
+                            <div class="col-md-4"><label class="form-label" for="c-maxWins">Most prizes per customer</label><input type="number" class="form-control" id="c-maxWins" min="1" max="50"></div>
+                            <div class="col-md-4"><label class="form-label" for="c-tryAgainLabel">Wording when nothing is won</label><input class="form-control" id="c-tryAgainLabel" maxlength="30"></div>
+                            <div class="col-md-4"><label class="form-label" for="c-eligibility">Customers</label><select class="form-select" id="c-eligibility"><option value="ALL">All registered customers</option><option value="GROUPS">Selected customers</option></select></div>
+                            <div class="col-12" id="groups-wrap" hidden><div class="row g-3">
+                                <div class="col-md-4"><div class="form-label">Visit groups</div><div id="c-lifecycles"></div></div>
+                                <div class="col-md-3"><div class="form-label">Spending groups</div><div id="c-tiers"></div></div>
+                                <div class="col-md-5"><label class="form-label" for="c-emails">Named customers (emails, one per line)</label><textarea class="form-control" id="c-emails" rows="5"></textarea></div>
+                                <div class="col-12 form-hint mt-0">With both a visit group and a spending group ticked, a customer must be in both. Named customers can always play.</div>
+                            </div></div>
+                        </div></div></div>
+
+                        <div class="card mb-3"><div class="card-header"><h3 class="card-title">Prizes</h3><button class="btn ms-auto" id="btn-add-prize">Add prize</button></div>
+                            <div class="card-body border-bottom small text-secondary"><strong>By chance:</strong> you set the chance on each spin. <strong>Automatic:</strong> you set a quantity and the system spreads it at random over the campaign. Neither ever gives out more than the quantity.</div>
+                            <div id="prize-forms"></div>
+                            <div class="card-body border-top"><div class="row g-3 align-items-end">
+                                <div class="col-md-4"><label class="form-label required" for="c-noWinProbability">Chance of no win (%)</label><input type="number" class="form-control" id="c-noWinProbability" min="0" max="100" step="0.0001"></div>
+                                <div class="col-md-4" id="expected-wrap"><label class="form-label" for="c-expectedPlayers">Customers you expect to play</label><input type="number" class="form-control" id="c-expectedPlayers" min="1"><div class="form-hint">Used to spread automatic prizes.</div></div>
+                                <div class="col-md-4"><div id="chance-total" class="fw-semibold"></div></div>
+                            </div></div>
+                        </div>
+
+                        <div class="card mb-3"><div class="card-header"><h3 class="card-title">Messages</h3></div><div class="card-body"><div class="row g-3">
+                            <div class="col-md-6"><div class="form-label">Announce the campaign when it starts</div><div id="c-announce"></div><div class="form-hint">Sent once to customers who can play and have not opted out. SMS is charged per message.</div></div>
+                            <div class="col-md-6"><div class="form-label">Tell winners about their prize</div><div id="c-notify"></div><div class="form-hint">When they win, when it is ready, on its way or delivered, and before it expires.</div></div>
+                            <div class="col-md-6"><label class="form-label" for="c-announceTitle">Announcement title</label><input class="form-control" id="c-announceTitle" maxlength="100"></div>
+                            <div class="col-md-6"><label class="form-label" for="c-expiryReminderDays">Remind winners this many days before a prize expires</label><input type="number" class="form-control" id="c-expiryReminderDays" min="0" max="30"></div>
+                            <div class="col-12"><label class="form-label" for="c-announceMessage">Announcement message</label><textarea class="form-control" id="c-announceMessage" rows="3" maxlength="400"></textarea><div class="form-hint">You can use {{firstName}}, {{campaign}} and {{code}}. Leave empty for the standard message.</div></div>
+                        </div></div></div>
+                        <div class="alert alert-danger" id="f-error" hidden></div>
+                        <div class="btn-list mb-4"><button class="btn btn-primary" id="btn-save">Save</button><button class="btn btn-success" id="btn-save-on">Save and switch on</button><button class="btn" data-back>Cancel</button></div>
+                    </div>
+
+                    <!-- Prizes won -->
+                    <div class="card" id="pane-wins" hidden>
+                        <div class="card-body border-bottom py-3"><div class="row g-2">
+                            <div class="col-md-3"><input type="search" class="form-control" id="w-search" placeholder="Prize code, customer or prize"></div>
+                            <div class="col-md-3"><select class="form-select" id="w-campaign"><option value="">Any campaign</option></select></div>
+                            <div class="col-md-2"><select class="form-select" id="w-status"></select></div>
+                            <div class="col-md-2"><select class="form-select" id="w-redemption"><option value="">Any way</option><option value="DIGITAL">Digital</option><option value="BRANCH">Branch collection</option><option value="DELIVERY">Home delivery</option></select></div>
+                            <div class="col-md-2"><button class="btn w-100" id="btn-wins-csv">Download CSV</button></div>
+                        </div></div>
+                        <div class="table-responsive"><table class="table table-vcenter card-table">
+                            <thead><tr><th>Prize</th><th>Customer</th><th>Won</th><th>How</th><th>Status</th><th>Expires</th><th></th></tr></thead><tbody id="w-body"></tbody>
+                        </table></div>
+                        <div class="card-footer d-flex align-items-center"><div class="text-secondary small" id="w-label"></div><div class="ms-auto btn-list"><button class="btn btn-sm" id="w-prev">Previous</button><button class="btn btn-sm" id="w-next">Next</button></div></div>
+                    </div>
+
+                    <!-- Hand over -->
+                    <div class="card" id="pane-collect" hidden style="max-width:640px"><div class="card-body">
+                        <label class="form-label" for="r-code">Code on the customer's phone</label>
+                        <div class="input-group mb-2"><input class="form-control form-control-lg font-monospace text-uppercase" id="r-code" maxlength="60" autocomplete="off" placeholder="ABCDE-FGHJK"><button class="btn btn-primary" id="r-check">Check</button></div>
+                        <button class="btn" id="r-camera-btn">Scan with the camera</button>
+                        <div id="r-camera-wrap" class="mt-3" hidden><div id="r-camera" style="max-width:360px"></div></div>
+                        <div id="r-result" class="mt-3"></div>
+                    </div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal modal-blur fade" id="modal-box" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="m-title"></h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+        <div class="modal-body"><div id="m-body"></div><div class="alert alert-danger mt-3 mb-0" id="m-error" hidden></div></div>
+        <div class="modal-footer" id="m-footer"></div>
+    </div></div></div>
+
+    <script src="assets/js/api-utils/auth.js"></script>
+    <script src="assets/js/api-utils/rbac.js"></script>
+    <script src="assets/js/api-utils/spin-win.js"></script>
+    <script src="https://unpkg.com/qrcode-generator@1.4.4/qrcode.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="./assets/js/tabler.min.js"></script>
+    <script src="assets/js/spin-win-page.js"></script>
+<script src="assets/js/pwa.js" defer></script>
+</body>
+
+</html>
